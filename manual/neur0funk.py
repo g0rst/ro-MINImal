@@ -42,12 +42,12 @@ UI = {
 ROLE = [
     L("memeteks Kick, straff: der Two-Step (oder Neuros Kick vor der Drei)",
       "memetek's kick, tight: the two-step (or neuro's kick before three)"),
-    L("der Reese: zwei Sägezähne gegeneinander verstimmt, verzerrt, Tiefpass und Notch in Bewegung, darunter ein sauberer Sinus",
-      "the reese: two saws detuned against each other, distorted, a low-pass and a notch moving, a clean sine under it"),
+    L("der Reese, ein sprechender Bass: verstimmte Sägezähne, verzerrt, durch Vokal-Formanten gefahren, ein Flanger, darunter ein sauberer Sinus",
+      "the reese, a talking bass: detuned saws, distorted, swept through a vowel's formants, a flanger, a clean sine under it"),
     L("Achtel auf dem Offbeat, ab und zu Sechzehntel, am Taktende manchmal offen",
       "eighths on the off-beat, sixteenths now and then, at the bar's end sometimes open"),
-    L("die Snare: hochgestimmt, auf zwei und vier, Geister drumherum",
-      "the snare: pitched up, on two and four, ghosts around it"),
+    L("die Snare in drei Schichten (Crack, Körper, Schweif): auf zwei und vier, Geister drumherum",
+      "the snare in three layers (crack, body, tail): on two and four, ghosts around it"),
     L("STAB: dunkle Moll-Akkorde, sparsam", "STAB: dark minor chords, sparse"),
     L("Rauschen als Riser über einen Takt, kommt stumm", "noise as a riser over a bar, comes muted"),
 ]
@@ -81,11 +81,15 @@ sec("Musiktheorie, kurz", "Theory, briefly",
             L("<b>Geister-Snares</b>: leise Schläge um die Hauptschläge geben die Bewegung. Die Snare selbst ist im Neuro "
               "hochgestimmt.",
               "<b>Ghost snares</b>: quiet hits around the main ones give the movement. The snare itself is pitched up in neuro."),
-            L("<b>Reese</b>: zwei Sägezähne, gegeneinander verstimmt, das Schweben. Dann verzerren, dann filtern: Tiefpass "
-              "und Notch, die sich bewegen, das ist das Phasen und Knurren. Der Sub bleibt ein sauberer Sinus, getrennt "
-              "von der verzerrten Mitte.",
-              "<b>Reese</b>: two saws detuned against each other, the beating. Then distort, then filter: a low-pass and a "
-              "notch that move, that is the phasing and the growl. The sub stays a clean sine, apart from the distorted mids."),
+            L("<b>Reese</b>: verstimmte Sägezähne, das Schweben. Dann verzerren, dann filtern: Formantfilter lassen ihn "
+              "sprechen (Vokale), Flanger und Kamm geben das Reißen. Der Sub bleibt ein sauberer Sinus, getrennt von der "
+              "verzerrten Mitte.",
+              "<b>Reese</b>: detuned saws, the beating. Then distort, then filter: formant filters make it talk (vowels), a "
+              "flanger and a comb give the tearing. The sub stays a clean sine, apart from the distorted mids."),
+            L("<b>Snare</b>: drei Schichten, Anschlag, Körper um 120 bis 220 Hz, Rauschschweif; zusammen verzerrt und "
+              "komprimiert, etwas Raum.",
+              "<b>Snare</b>: three layers, the transient, a body around 120 to 220 Hz, a noise tail; ground and compressed "
+              "together, some room."),
             L("<b>Tonart</b>: Moll. Der Reese bleibt meist auf dem Grundton, die kleine Sexte und die Quinte bringen die "
               "Bedrohung, die kleine Terz und die Oktave die Bewegung.",
               "<b>Key</b>: minor. The reese mostly stays on the root, the minor sixth and the fifth bring the menace, the "
@@ -114,14 +118,16 @@ sec("Warnung", "Warning",
 sec("Die sechs Spuren", "The six tracks", ("gen", "tracks"))
 
 sec("Klänge ab Werk", "Factory sounds",
-    ("p", L("Aus dem Code gelesen. <b>EDIT</b> öffnet SOUND, nochmal <b>EDIT</b> SOUND 2. REESE: CUTOFF der Tiefpass, um "
-            "den sich der Filter bewegt; MOVE wie weit (bis ±2,5 Oktaven, im Achtel, auf einem Akzent im Sechzehntel, "
-            "bei jeder Note von vorn); DIRT die Verzerrung vor dem Filter; DECAY die Länge; DETUNE auf SOUND 2 das "
-            "Schweben. SNARE: TONE der Körper, SNAP das Rauschen, CRACK dessen Band, CLICK der Anschlag.",
-            "Read from the code. <b>EDIT</b> opens SOUND, <b>EDIT</b> again SOUND 2. REESE: CUTOFF is the low-pass the "
-            "filter moves around; MOVE how far (up to ±2.5 octaves, on the eighths, on an accent the sixteenths, anew on "
-            "every note); DIRT the distortion before the filter; DECAY the length; DETUNE on SOUND 2 the beating. SNARE: "
-            "TONE the body, SNAP the noise, CRACK its band, CLICK the attack.")),
+    ("p", L("Aus dem Code gelesen. <b>EDIT</b> öffnet SOUND, nochmal <b>EDIT</b> SOUND 2. REESE: VOWEL der Vokal, um den "
+            "er spricht (U, O, A, E); MOVE wie weit er sich bewegt: jede Note fährt in die andere Richtung, dazu ein Wackeln "
+            "im Achtel (auf einem Akzent im Sechzehntel) und der Flanger; DIRT die Verzerrung davor; DECAY die Länge; "
+            "DETUNE auf SOUND 2 das Schweben. SNARE: DECAY der Schweif, TONE der Körper, SNAP wie viel Schweif, CRACK der "
+            "Anschlag, CLICK auf SOUND 2 der Punch des Körpers.",
+            "Read from the code. <b>EDIT</b> opens SOUND, <b>EDIT</b> again SOUND 2. REESE: VOWEL is the vowel it speaks "
+            "around (U, O, A, E); MOVE how far it moves: each note sweeps the other way, plus a wobble on the eighths (on an "
+            "accent the sixteenths) and the flanger; DIRT the distortion before; DECAY the length; DETUNE on SOUND 2 the "
+            "beating. SNARE: DECAY the tail, TONE the body, SNAP how much tail, CRACK the attack, CLICK on SOUND 2 the "
+            "body's punch.")),
     ("gen", "knobs"), ("gen", "mix"))
 
 sec("Die Regeln", "The rules",
@@ -133,8 +139,8 @@ sec("Die Regeln", "The rules",
               "Grundton, kleiner Sexte, Quinte, kleiner Terz, Oktave; die Eins betont.",
               "<b>REESE</b>: one of four phrases (stabs with the kicks, octave flicks, long and rolling, stuttering) on "
               "root, minor sixth, fifth, minor third, octave; the one accented."),
-            L("<b>HAT</b>: die Offbeat-Achtel, Sechzehntel dahinter zur Hälfte, die letzte Achtel manchmal offen.",
-              "<b>HAT</b>: the off-beat eighths, sixteenths after them half the time, the last eighth sometimes open."),
+            L("<b>HAT</b>: alle Achtel, Sechzehntel in die Snares, die letzte Achtel manchmal offen.",
+              "<b>HAT</b>: all the eighths, sixteenths into the snares, the last eighth sometimes open."),
             L("<b>SNARE</b>: zwei und vier betont, Geister auf 8, 10, 12, 15, 16 (leise).",
               "<b>SNARE</b>: two and four accented, ghosts on 8, 10, 12, 15, 16 (quiet)."),
             L("<b>Spielvariationen</b>: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur mit 30–50 %: die "
@@ -149,12 +155,12 @@ sec("Live spielen", "Playing live",
               "<b>The drop</b>: in the mixer (ENV 0.6 s) hold black key 2 – the reese gone, drums alone; let go."),
             L("<b>Riser</b>: RISER reinholen (schwarze Taste 6 im Mixer), einen Takt vor dem Drop.",
               "<b>Riser</b>: bring RISER in (black key 6 in the mixer), a bar before the drop."),
-            L("<b>Bewegen</b>: REESE MOVE und CUTOFF langsam drehen, DIRT für mehr Knurren.",
-              "<b>Moving it</b>: turn REESE MOVE and CUTOFF slowly, DIRT for more growl.")]))
+            L("<b>Sprechen lassen</b>: REESE VOWEL langsam drehen, MOVE hoch, DIRT für mehr Knurren.",
+              "<b>Make it talk</b>: turn REESE VOWEL slowly, MOVE up, DIRT for more growl.")]))
 
 sec("Rezepte", "Recipes",
     ("ul", [L("<b>Techstep</b>: REESE MOVE 30, DIRT 40, DETUNE 30; SNARE TONE 50.", "<b>Techstep</b>: REESE MOVE 30, DIRT 40, DETUNE 30; SNARE TONE 50."),
-            L("<b>Labor</b>: REESE MOVE 110, DIRT 110, CUTOFF 80.", "<b>Lab</b>: REESE MOVE 110, DIRT 110, CUTOFF 80."),
+            L("<b>Labor</b>: REESE MOVE 120, DIRT 120, VOWEL 90.", "<b>Lab</b>: REESE MOVE 120, DIRT 120, VOWEL 90."),
             L("<b>Halftime</b>: TEMPO 87, die Snare nur auf Step 9.", "<b>Halftime</b>: TEMPO 87, the snare on step 9 alone.")]))
 
 sec("Gute Nacht", "Good night",
@@ -164,9 +170,9 @@ sec("Gute Nacht", "Good night",
             "owes a lot to the Netherlands. Then dark and silent.")))
 
 sec("Kleingedrucktes", "Small print",
-    ("ul", [L("Im Simulator gezählt: im schlimmsten Fall 2 254 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 2 922: "
+    ("ul", [L("Im Simulator gezählt: im schlimmsten Fall 2 386 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 3 072: "
               "die teuerste Kombination der Firmware. Am Gerät nicht gemessen.",
-              "Counted in the simulator: at worst 2,254 instructions a sample, with GRAIN on two tracks 2,922: the firmware's "
+              "Counted in the simulator: at worst 2,386 instructions a sample, with GRAIN on two tracks 3,072: the firmware's "
               "most expensive combination. Not measured on the device."),
             L("Ohne suom1saundi gebaut (ROMI_SUOMI=0) gibt es neur0funk nicht.", "Built without suom1saundi (ROMI_SUOMI=0) there is no neur0funk."),
             L("Kick und Hats nach memetek, mit Erlaubnis des Autors. MIT-Lizenz. Nicht mit M-VAVE verbunden.",

@@ -40,7 +40,7 @@ static void neu_gen(romi_track_t *tr, int t, uint32_t d)
                                                  * octave; 9 the root, accented */
         static const uint8_t LN[4][16] = {
             {9, 0, 0, 1, 0, 0, 1, 0, 0, 0, 4, 0, 0, 3, 0, 0},   /* stabs with the kicks, the b6 and the fifth */
-            {9, 0, 5, 0, 1, 0, 0, 1, 0, 0, 2, 0, 1, 0, 4, 0},   /* the octave flicks, the b3 */
+            {9, 0, 5, 0, 0, 0, 1, 1, 0, 0, 2, 0, 0, 0, 4, 1},   /* the octave flicks, the b3 (off the snares) */
             {9, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 4, 0, 0, 3, 0},   /* long, rolling */
             {9, 1, 0, 9, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 2, 0},   /* stuttering */
         };
@@ -52,13 +52,16 @@ static void neu_gen(romi_track_t *tr, int t, uint32_t d)
                 set_step(tr, i, l[i] == 9u, 0, scale_note(DG[l[i] == 9u ? 1 : l[i]]));
         break;
     }
-    case ROMI_HAT:
+    case ROMI_HAT:                              /* the eighths through (drum & bass's top), a sixteenth into the
+                                                 * snares, the last eighth open now and then */
         tr->len = 16;
-        for (i = 2; i < 16; i += 4)
-            set_step(tr, i, i == 14u && urand(3) == 0, 0, 0);   /* the off-beat eighths; the last one open now and then */
-        for (i = 3; i < 16; i += 4)
+        for (i = 0; i < 16; i += 2)
+            set_step(tr, i, i == 14u && urand(3) == 0, 0, 0);
+        for (i = 3; i < 16; i += 8)
             if (urand(2) == 0)
-                set_step(tr, i, 0, d > 0 ? 2 : 0, 0);   /* sixteenths after them */
+                set_step(tr, i, 0, d > 0 ? 2 : 0, 0);
+        if (urand(2) == 0)
+            set_step(tr, 15, 0, 2, 0);
         break;
     case ROMI_PERC: {                           /* SNARE: two and four; ghosts */
         static const uint8_t GH[5] = {7, 9, 11, 14, 15};
@@ -81,9 +84,10 @@ static void neu_defaults(romi_pattern_t *p)
     static const uint8_t DEF[4][9] = {
         /* p0   p1   p2   p3 level pan  dly  rev  q1 */
         {  44,  56,  80,  50, 110,  64,   0,   0,  70},   /* KICK: TUNE DECAY (0.25 s) SWEEP (x8) DRIVE (q1 CLICK) */
-        {  92,  70,  70,  60, 100,  64,   0,   0,  50},   /* REESE: CUTOFF (1.6 kHz) MOVE DIRT DECAY (q1 DETUNE) */
+        {  40,  80,  80,  60, 100,  64,   0,   0,  50},   /* REESE: VOWEL (about O) MOVE DIRT DECAY (q1 DETUNE) */
         {  40,  84,  92,  50,  70,  80,   0,  12,   0},   /* HAT: DECAY (21 ms) TONE METAL OPEN (q1 CHIP) */
-        {  50,  64, 84,  74, 108,  64,   0,  22,  40},    /* SNARE: DECAY TONE (290 Hz) SNAP CRACK (q1 CLICK) */
+        {  75,  33,  90,  70, 104,  64,   0,  34,  60},   /* SNARE: DECAY (tail 0.17 s) TONE (190 Hz) SNAP CRACK
+                                                         * (q1 CLICK: the body's punch) */
     };
     static const uint8_t SC[4] = {0, 120, 40, 0};
     int t, i;

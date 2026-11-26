@@ -142,14 +142,14 @@ In neur0funk: GLO 2 s zurück zu schr4nz, HOME 2 s heim zu ro:MINImal. Akzent Gi
 | Spur | Stimme | Regeln |
 |---|---|---|
 | KICK | TEK-KICK von memetek, straff (0,25 s, Drop in 33 ms) | Two-Step: 1 und das „und“ der 3 (sonst Neuro vor der 3, Schub vorn, Doppel auf der 3) |
-| REESE | neue Stimme (`tek_voices.inc`): zwei Sägezähne gegeneinander verstimmt (DETUNE), verzerrt (DIRT), Tiefpass und Notch, die sich im Achtel bewegen (MOVE, bei Akzent im Sechzehntel, bei jeder Note von vorn), nochmal verzerrt, unter 110 Hz leer; darunter ein sauberer Sinus eine Oktave tiefer als Sub; Duck 94 % von der Kick | eine von vier Phrasen (Stöße mit den Kicks, Oktav-Schnipser, lang rollend, stotternd) auf Grundton, kleiner Sexte, Quinte, kleiner Terz, Oktave |
-| HAT | 808-Hats von memetek | Offbeat-Achtel, Sechzehntel dahinter zur Hälfte, letzte Achtel manchmal offen |
-| SNARE | neue Stimme: Körper (Sinus fällt auf TONE, hochgestimmt), Rauschen durch Bandpass (SNAP, CRACK), tanh | 2 und 4 betont, leise Geister auf 8, 10, 12, 15, 16 |
+| REESE | neue Stimme (`tek_voices.inc`), ein „sprechender“ Neuro-Bass: drei Sägezähne gegeneinander verstimmt (DETUNE), verzerrt (DIRT), zwei Bandpässe auf den Formanten eines Vokals (VOWEL: U, O, A, E), bei jeder Note in die andere Richtung gefahren und im Achtel wackelnd (MOVE; Akzent: Sechzehntel), etwas Körper unter 420 Hz, ein Flanger einmal pro Takt, nochmal verzerrt, unter 110 Hz leer; darunter ein sauberer Sinus eine Oktave tiefer als Sub; Duck 94 % von der Kick | eine von vier Phrasen (Stöße mit den Kicks, Oktav-Schnipser, lang rollend, stotternd) auf Grundton, kleiner Sexte, Quinte, kleiner Terz, Oktave |
+| HAT | 808-Hats von memetek | alle Achtel, Sechzehntel in die Snares, letzte Achtel manchmal offen |
+| SNARE | neue Stimme in drei Schichten: Crack (kurzer Rauschstoß bei 3 kHz, CRACK), Körper (zwei Töne 1 : 1,83, fallen auf TONE, ab Werk 190 Hz; CLICK der Punch), Schweif (Rauschen ab 900 Hz, SNAP, DECAY); zusammen verzerrt, Hall 27 % | 2 und 4 betont, leise Geister auf 8, 10, 12, 15, 16 |
 | STAB | Engine STAB, dunkle Moll-Akkorde | Regeln der Engine |
 | RISER | Engine NOISE als Riser über einen Takt, stumm | |
 
 Summe: memeteks Master mit milderem Drive und ohne Crusher (der Dreck steckt im Reese), Kompressor wie FRE3tek. Last im
-Simulator (schlimmster Fall) 2 254 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 2 922: die teuerste Kombination
+Simulator (schlimmster Fall) 2 386 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 3 072: die teuerste Kombination
 der Firmware. Handbuch im Labor-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/neur0funk.html
 (`manual/neur0funk.py`).
 
@@ -379,8 +379,8 @@ einem RISC-Kern, Takte pro Instruktion, Cache-Misses beim Ausführen aus dem Fla
 | FRE3tek, schlimmster Fall, dazu GRAIN auf zwei Spuren | 2 598 | 51 / 70 / 95 % |
 | schr4nz, schlimmster Fall | 2 198 | 43 / 59 / 81 % |
 | schr4nz, schlimmster Fall, dazu GRAIN auf zwei Spuren | ~2 730 | 54 / 74 / 100 % |
-| neur0funk, schlimmster Fall | 2 254 | 44 / 61 / 83 % |
-| neur0funk, schlimmster Fall, dazu GRAIN auf zwei Spuren | 2 922 | 57 / 79 / 107 % |
+| neur0funk, schlimmster Fall | 2 386 | 47 / 64 / 88 % |
+| neur0funk, schlimmster Fall, dazu GRAIN auf zwei Spuren | 3 072 | 60 / 83 / 113 % |
 
 SLICE: GATE kostet fast nichts, STUTTER wenig, GRAIN etwa 170 Instruktionen pro Sample und Spur. Deshalb höchstens
 zwei Spuren mit GRAIN, und GRAIN ist nach suom1saundi das Erste, was rausfliegt, wenn es am Gerät eng wird.

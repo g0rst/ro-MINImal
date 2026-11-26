@@ -3318,7 +3318,7 @@ static const char *const SOUND_NAMES[6][ROMI_TRACKS][4] = {{
     {"TUNE", "DECAY", "SWEEP", "DRIVE"}, {"CUTOFF", "RESO", "ENVMOD", "DECAY"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"CUTOFF", "RESO", "ENVMOD", "DECAY"}, {"WAVE", "DECAY", "ARP", "VIBRATO"}, {"DECAY", "FREQ", "RESO", "SCATTER"},
 }, {                                    /* neur0funk: memetek's kick and hat, the reese, a snare of its own */
-    {"TUNE", "DECAY", "SWEEP", "DRIVE"}, {"CUTOFF", "MOVE", "DIRT", "DECAY"}, {"DECAY", "TONE", "METAL", "OPEN"},
+    {"TUNE", "DECAY", "SWEEP", "DRIVE"}, {"VOWEL", "MOVE", "DIRT", "DECAY"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"DECAY", "TONE", "SNAP", "CRACK"}, {"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"LENGTH", "SWEEP", "TONE", "RESO"},
 }};
 static const char *const SOUND2_NAMES[6][ROMI_TRACKS][4] = {{
