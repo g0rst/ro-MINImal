@@ -161,6 +161,8 @@ static struct {
     uint8_t aside_ok;                   /* bit k: aside[k] holds a HARD pattern */
     volatile uint8_t kick_roll;         /* C paused its kick before the bar: the main loop throws for a new kick */
     uint8_t kick_rolled;                /* thrown once in this visit of C */
+    uint8_t pv[ROMI_TRACKS], pv_rot[ROMI_TRACKS], pv_pat;   /* the play variations of this phrase (pv_roll) */
+    int8_t pv_note[ROMI_TRACKS];        /* each track's last note: what a ghost or a fill plays */
     uint8_t slide_now;                  /* the note being triggered slides (sub, stab: its step's SLIDE) */
     uint8_t hacc[ROMI_TRACKS];          /* this step: the track's hit was accented (for the tracks it accents) */
     uint8_t last_acc[ROMI_TRACKS];      /* its last hit accented */
@@ -190,6 +192,8 @@ static struct {
     /* GLO held: the other style, with a show. The picture collapses like an old tube's and beeps; to suom1saundi
      * an UFO lands in the forest, the screen zooms, it explodes into the name; to ro:MINImal the name flies in */
     uint32_t glo_t, ufo_t, ufo_ms;      /* GLO pressed: when; the animation's start; its last frame */
+    uint32_t ufo_f;                     /* the show's clock, in frames of 33 ms: at most two a drawn frame, so a slow
+                                         * screen slows the show down rather than skipping its pictures */
     uint8_t glo_held, ufo;              /* (ufo: the show running: 1 the UFO, 2 the fly-in, 3 FRE3tek's sound system) */
     uint8_t home_held, show_to, prev_style;   /* HOME held 2 s: into FRE3tek, home to ro:MINImal; the style a show
                                                * ends in */
@@ -676,14 +680,86 @@ static int cond_ok(int t, uint32_t c, uint32_t g)
     return ok;
 }
 
+/* Play variations: so a groove does not sound the same each time round. At each change of pattern and every four
+ * bars (a phrase) each track throws, for each kind of change its genre knows, whether it plays it this phrase: at
+ * 30 to 50 %. Nothing is written: the patterns stay as they are, only what is played changes. The first phrase after
+ * PLAY plays as written; WORK PROD plays everything as written (for preparing a set).
+ *   ROT    the hits shifted by one to three sixteenths (a loop against the four: percussion, clicks, metal)
+ *   THIN   off the beat, unaccented hits left out at 35 % (air: hats, stabs, dub)
+ *   GHOST  quiet extra hits on empty off-beat sixteenths at 30 % (hats, clicks)
+ *   FILL   in the phrase's last bar, extra hits on 13..16 at 50 % (into the next phrase: kicks, toms, claps)
+ *   DROP   in the phrase's last bar, the last beat left out (a break before the one)
+ *   OCT    a note an octave up (a bass: down from above) at 35 % (bass, acid, stab, 8-bit)
+ *   ACC    accents thrown anew at 30 % (the push moves: acid, hats, rumble) */
+enum { PV_ROT = 1, PV_THIN = 2, PV_GHOST = 4, PV_FILL = 8, PV_DROP = 16, PV_OCT = 32, PV_ACC = 64 };
+static const uint8_t PV_P[5][ROMI_TRACKS][7] = {
+    /*      ROT THIN GHOST FILL DROP OCT ACC */
+    {   /* ro:MINImal: minimal and microhouse: things move against the grid, the bass hops, the kick rests */
+        { 0,  0,  0,  0, 30,  0,  0}, { 0,  0,  0,  0,  0, 35,  0}, { 0, 30, 40,  0,  0,  0,  0},
+        {45,  0,  0,  0,  0,  0, 35}, {40, 35,  0,  0,  0, 30,  0}, {45,  0, 30,  0,  0,  0,  0},
+    }, {/* suom1saundi: the rolling bass jumps octaves, fills into the phrase, the melody hops */
+        { 0,  0,  0, 30, 30,  0,  0}, { 0,  0,  0,  0,  0, 40,  0}, { 0,  0, 35,  0,  0,  0, 40},
+        {40,  0,  0, 35,  0,  0,  0}, {30,  0,  0,  0,  0, 40,  0}, {40,  0,  0,  0,  0,  0,  0},
+    }, {/* FRE3tek: acid with octaves and moving accents, tom fills, the kick breaks */
+        { 0,  0,  0, 30, 30,  0,  0}, { 0,  0,  0,  0,  0, 45, 40}, { 0, 30, 35,  0,  0,  0,  0},
+        {40,  0,  0, 40,  0,  0,  0}, { 0, 40,  0,  0,  0, 35,  0}, {30,  0,  0,  0,  0,  0,  0},
+    }, {/* schr4nz: the loop turns against the four, the rumble gallops, the clap rolls in */
+        { 0,  0,  0, 30, 35,  0,  0}, { 0, 40,  0,  0,  0,  0, 35}, { 0, 35,  0,  0,  0,  0, 40},
+        {50,  0,  0, 40,  0,  0,  0}, { 0,  0, 30, 35,  0,  0,  0}, { 0,  0,  0,  0,  0, 40,  0},
+    }, {/* psydub: space: the kick drops out, stabs thin, the percussion drifts, the bass hops */
+        { 0,  0,  0,  0, 40,  0,  0}, { 0,  0,  0,  0,  0, 35,  0}, { 0, 40,  0,  0,  0,  0, 30},
+        {40, 30,  0,  0,  0,  0,  0}, { 0, 45,  0,  0,  0, 30,  0}, {35, 40,  0,  0,  0,  0,  0},
+    },
+};
+
+static void pv_roll(void)
+{
+    int t, k;
+    for (t = 0; t < ROMI_TRACKS; t++) {
+        R.pv[t] = 0;
+        if (R.prj.work)
+            continue;                   /* PROD: as written */
+        for (k = 0; k < 7; k++)
+            if (xs32(&R.rng) % 100u < PV_P[STYLE > 4 ? 0 : STYLE][t][k])
+                R.pv[t] |= (uint8_t)(1u << k);
+        R.pv_rot[t] = (uint8_t)(1u + xs32(&R.rng) % 3u);
+    }
+}
+
 static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int acc_add)
 {
     const romi_track_t *tr = &PAT->tr[t];
-    romi_step_t st = tr->step[pos];
+    uint32_t len = tr->len ? tr->len : 1u, m = R.pv[t], last = (g & 63u) >= 48u, b = pos & 15u, ghost = 0;
+    uint32_t sp = m & PV_ROT ? (pos + len - R.pv_rot[t] % len) % len : pos;   /* the step read (ROT: earlier) */
+    romi_step_t st = tr->step[sp];
     float drift = (float)R.prj.drift * (1.0f / 127.0f), d;
     int k;
+    if (m && !(st.flags & ROMI_ST_ON)) {   /* an empty step: a ghost or a fill? */
+        if ((m & PV_GHOST) && (pos & 1u) && xs32(&R.rng) % 100u < 30u)
+            ghost = 1;                  /* (quiet) */
+        else if ((m & PV_FILL) && last && b >= 12u && xs32(&R.rng) % 100u < 50u)
+            ghost = 2;
+        if (ghost) {
+            st.flags = ROMI_ST_ON;
+            st.note = R.pv_note[t];
+            st.cond = 0;
+            st.chance = 0;
+        }
+    }
     if (!(st.flags & ROMI_ST_ON))
         return 0;
+    if (m && !ghost) {
+        if ((m & PV_DROP) && last && b >= 12u)
+            return 0;                   /* the break before the one */
+        if ((m & PV_THIN) && !(st.flags & ROMI_ST_ACC) && (pos & 3u) && xs32(&R.rng) % 100u < 35u)
+            return 0;
+        if ((m & PV_OCT) && xs32(&R.rng) % 100u < 35u)
+            st.note = (int8_t)(st.note >= 12 ? st.note - 12 : st.note + 12);
+        if ((m & PV_ACC) && xs32(&R.rng) % 100u < 30u)
+            st.flags ^= ROMI_ST_ACC;
+    }
+    if (!ghost)
+        R.pv_note[t] = st.note;
     if (st.cond && !cond_ok(t, st.cond, g))
         return 0;
     if (xs32(&R.rng) % 100u >= ROMI_CHANCE(&st))
@@ -699,10 +775,10 @@ static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int 
         int n = st.note + harmony(tr->follow - 1, g);
         R.pend[t][k].note = (int8_t)(n < -48 ? -48 : n > 48 ? 48 : n);
     }
-    R.pend[t][k].si = (uint8_t)pos;
+    R.pend[t][k].si = (uint8_t)sp;
     R.pend[t][k].acc = (st.flags & ROMI_ST_ACC) != 0 || acc_add;   /* (an accent source's accent too) */
     R.last_acc[t] = R.pend[t][k].acc;
-    R.pend[t][k].vel = (R.pend[t][k].acc ? 1.0f : 0.62f) * (1.0f + brand(&R.rng) * drift * 0.2f);
+    R.pend[t][k].vel = (R.pend[t][k].acc ? 1.0f : ghost == 1u ? 0.4f : 0.62f) * (1.0f + brand(&R.rng) * drift * 0.2f);
     d = base + (float)eff_shift(tr, pos) * step_samples() * (1.0f / 16.0f);
     if (t != ROMI_KICK)                 /* the kick is the grid; the rest may come up to 4 ms late with the drift */
         d += frand(&R.rng) * drift * 0.004f * (float)ROMI_SR;
@@ -734,6 +810,14 @@ static void seq_step(void)
     if (R.pending_pat != 0xFFu && (R.gstep & 15u) == 0u) {
         R.prj.cur_pat = R.pending_pat;
         R.pending_pat = 0xFFu;
+    }
+    if (R.gstep == 0u) {                /* PLAY: the first phrase as written */
+        for (t = 0; t < ROMI_TRACKS; t++)
+            R.pv[t] = 0;
+        R.pv_pat = R.prj.cur_pat;
+    } else if ((R.gstep & 63u) == 0u || R.pv_pat != R.prj.cur_pat) {   /* a new phrase, another pattern: throw */
+        pv_roll();
+        R.pv_pat = R.prj.cur_pat;
     }
     if (R.prj.cur_pat != 2u) {
         R.kick_rolled = 0;
@@ -3939,6 +4023,8 @@ static void sch_ell(int cx, int cy, int rx, int ry, uint16_t c)   /* a filled el
     int j;
     for (j = -ry; j <= ry; j++) {
         int w = 0;
+        if (cy + j < cv_y0 || cy + j >= cv_y0 + ROMI_STRIP_H)
+            continue;                   /* (only this strip's rows: five strips a frame) */
         while ((w + 1) * (w + 1) * ry * ry + j * j * rx * rx <= rx * rx * ry * ry)
             w++;
         rect(cx - w, cy + j, 2 * w + 1, 1, c);
@@ -4180,7 +4266,7 @@ void romi_draw(uint16_t *px, int strip)
         draw_main(px, strip);
         return;
     }
-    f = (int)((R.now - R.ufo_t) / 33u);
+    f = (int)R.ufo_f;
     if (f < CRT_FRAMES) {
         draw_crt(px, strip, f);
         return;
@@ -4688,6 +4774,18 @@ static void set_mode(uint8_t pro)
     R.dirty |= STRIP_ALL;
 }
 
+/* the show's clock: a new frame every 33 ms, but at most two frames on per frame drawn; on a screen that keeps up it is
+ * real time, on a slow one the show takes longer and keeps every picture */
+static void show_tick(uint32_t now_ms)
+{
+    uint32_t d = (now_ms - R.ufo_ms) / 33u;
+    if (!d)
+        return;
+    R.ufo_f += d > 2u ? 2u : d;
+    R.ufo_ms = now_ms;
+    R.dirty = STRIP_ALL;
+}
+
 void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uint32_t now_ms)
 {
     static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
@@ -4790,6 +4888,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.intro = 1;
             R.ufo_t = now_ms - (uint32_t)CRT_FRAMES * 33u;
             R.ufo_ms = now_ms;
+            R.ufo_f = CRT_FRAMES;
             R.jg_want = SUOMI ? 4u : TEK ? 6u : SCH ? 8u : PSY ? 10u : 0u;
             R.dirty |= STRIP_ALL;
         }
@@ -4805,6 +4904,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.ufo = SCH ? 3u : TEK ? 4u : SUOMI || PSY ? 2u : 1u;
             R.show_to = SCH ? 2u : TEK ? 3u : SUOMI || PSY ? 0u : 1u;   /* (psydub: GLO held goes home too) */
             R.ufo_t = R.ufo_ms = now_ms;
+            R.ufo_f = 0;
             R.jg_want = JG_OF(R.ufo);
             R.mus_on = 0;               /* the music goes with the picture */
             R.dirty |= STRIP_ALL;
@@ -4830,6 +4930,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
                 R.ufo = 3;
             }
             R.ufo_t = R.ufo_ms = now_ms;
+            R.ufo_f = 0;
             R.jg_want = JG_OF(R.ufo);
             R.mus_on = 0;
             R.dirty |= STRIP_ALL;
@@ -4846,11 +4947,10 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         R.glo_held = 0;
     }
     R.now = now_ms;
-    if (R.ufo && R.intro) {             /* power-on: a touch ends the intro and still acts */
-        int any = buttons || keys;
-        for (i = 0; i < ROMI_NE && !any; i++)
-            any = enc[i] != 0;
-        if (any || now_ms - R.ufo_t >= CHANGE_MS(R.ufo)) {
+    if (R.ufo && R.intro) {             /* power-on: a press ends the intro and still acts (a press, not a held key or
+                                         * a knob: those twitch at power-on and skipped the show) */
+        int any = (pressed | kdown) != 0u;
+        if (any || R.ufo_f >= CHANGE_MS(R.ufo) / 33u) {
             if (any)
                 R.jg_want = 3;
             R.fade = any ? 0u : FADE_OF(R.ufo);
@@ -4863,22 +4963,18 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.keys = keys;
             R.touch_ms = now_ms ? now_ms : 1u;
             R.dirty = 0;
-            if (now_ms - R.ufo_ms >= 33u) {
-                R.ufo_ms = now_ms;
-                R.dirty = STRIP_ALL;
-            }
+            show_tick(now_ms);
             return;
         }
     }
-    if (R.ufo) {                        /* the show runs; a touch skips to its end (and does nothing else) */
+    if (R.ufo) {                        /* the show runs; a press skips to its end (and does nothing else): a button or a
+                                         * key, not a knob (they twitch) */
         int any = (pressed & ~(1u << ROMI_B_GLO | 1u << ROMI_B_HOME)) || kdown;
-        for (i = 0; i < ROMI_NE && !any; i++)
-            any = enc[i] != 0;
         R.btn = buttons;
         R.keys = keys;
         R.touch_ms = now_ms ? now_ms : 1u;
         R.dirty = 0;
-        if (any || now_ms - R.ufo_t >= CHANGE_MS(R.ufo)) {   /* at its end the style changes: a new groove in it */
+        if (any || R.ufo_f >= CHANGE_MS(R.ufo) / 33u) {   /* at its end the style changes: a new groove in it */
             if (any)
                 R.jg_want = 3;
             R.fade = FADE_OF(R.ufo);          /* a few frames of fade into the pages */
@@ -4890,9 +4986,8 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.prj.style = R.show_to;
             set_style();
             R.dirty = STRIP_ALL;
-        } else if (now_ms - R.ufo_ms >= 33u) {
-            R.ufo_ms = now_ms;
-            R.dirty = STRIP_ALL;
+        } else {
+            show_tick(now_ms);
         }
         return;
     }

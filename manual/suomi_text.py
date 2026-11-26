@@ -348,7 +348,14 @@ sec("Patternit, LAZY ja HARD", "Patterns, LAZY und HARD", "pattern, LAZY HARD je
             L("PLAY: LOOP, A-D (neljä tahtia kukin) tai RANDOM.", "PLAY: LOOP, A-D (je vier Takte) oder RANDOM.", "PLAY: LOOP, A-D, RANDOM."),
             L("CHAIN (GLOBAL): A-B, A-C, A-D tai EVOLVE: setti joka liikkuu.", "CHAIN (GLOBAL): A-B, A-C, A-D oder EVOLVE: ein Set, das sich bewegt.", "CHAIN: EVOLVE."),
             L("Kun C:n kick pitää tauon, noppa heittää kerran kolmesta: kick muuttuu kaikissa patterneissa.",
-              "Pausiert die Kick in C, würfelt es einmal in drei: die Kick ändert sich in allen Patterns.", "C kick leSDI', kick choH.")]))
+              "Pausiert die Kick in C, würfelt es einmal in drei: die Kick ändert sich in allen Patterns.", "C kick leSDI', kick choH."),
+            L("<b>Soittomuunnelmat</b>: joka patterninvaihdossa ja joka neljäs tahti jokainen raita heittää noppaa (30–50 %): basso hyppää "
+              "oktaavin, kick täyttää fraasin loppuun tai pitää tauon, hi-hat saa haamuiskuja ja aksentit liikkuvat, perkussio siirtyy, PIIP "
+              "hyppii. Mitään ei kirjoiteta; ensimmäiset neljä tahtia PLAYn jälkeen kuten kirjoitettu, WORK PROD aina.",
+              "<b>Spielvariationen</b>: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur (30–50 %): der Bass springt "
+              "Oktaven, die Kick füllt in die nächste Phrase oder setzt aus, die Hi-Hat bekommt Geisterschläge und wandernde Akzente, die "
+              "Percussion verrutscht, PIIP hüpft. Geschrieben wird nichts; die ersten vier Takte nach PLAY wie geschrieben, WORK PROD immer.",
+              "<b>choH Qoy</b>: pattern choHDI' 'ej loS ngoq: Hem Hoch rur (30 – 50 %). WORK PROD: choHbe'.")]))
 
 sec("Sivut", "Seiten", "Hotlhmey", ("gen", "pages"),
     ("p", L("Pidetty <b>LFO</b>: raidan ääni alkuun. Pidetty <b>FX</b>: efektit alkuun.", "<b>LFO</b> halten: Klang der Spur auf Start. <b>FX</b> halten: Effekte auf Start.",

@@ -143,7 +143,13 @@ sec("Die Regeln", "The rules",
               "Grundton, Quinte.",
               "<b>METAL</b>: one of four loops (3-3-3-3-2-2, against it, densely knotted, 3-3-2 off the beat), root, root, fifth."),
             L("<b>CLAP</b> auf 2 und 4, <b>ALARM</b> eine Melodie auf den Tönen des Akkords, stumm bis du sie holst.",
-              "<b>CLAP</b> on 2 and 4, <b>ALARM</b> a melody on the chord's tones, muted until you bring it.")]))
+              "<b>CLAP</b> on 2 and 4, <b>ALARM</b> a melody on the chord's tones, muted until you bring it."),
+            L("<b>Spielvariationen</b>: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur mit 30–50 %: der Metal-Loop "
+              "dreht sich gegen die Vier, das Rumpeln galoppiert (Lücken, andere Akzente), der Clap rollt in die Phrase, die Kick "
+              "setzt vor der Eins aus oder doppelt. Nichts wird geschrieben; WORK PROD spielt alles wie geschrieben.",
+              "<b>Play variations</b>: at each change of pattern and every four bars each track throws at 30–50 %: the metal loop "
+              "turns against the four, the rumble gallops (gaps, other accents), the clap rolls into the phrase, the kick drops "
+              "out before the one or doubles. Nothing is written; WORK PROD plays everything as written.")]))
 
 sec("Live spielen", "Playing live",
     ("ul", [L("<b>Mixer</b>: ENV 0,6 s halten. Schwarze Taste 1 bis 6 haut eine Spur rein oder raus, gehalten nur solange. "

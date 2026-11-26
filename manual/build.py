@@ -472,6 +472,24 @@ p(T("Tracks 5 and 6 are free: [[HOME]] twice, GROOVE 2, knobs 1 and 2, and each 
     "vine pe mut: [[SEL]] îl aduce când e momentul; undo îl aduce înapoi pe cel vechi. Pista se schimbă în toate "
     "cele patru pattern-uri (în HARD pista nouă e copiată în celelalte trei), cât timp [[GLO]] de două ori, butonul 4 WORK, e pe LIVE. WORK PROD e pentru pre-producție: în HARD se schimbă doar pattern-ul editat, așa o pistă poate cânta alt engine în fiecare pattern. Live e o voce de schimbat "
     "fără să ieși din groove."))
+p(T("Play variations: so a groove never sounds quite the same twice, every change of pattern and every four bars "
+    "each track throws whether it plays a variation this time, at 30 to 50 % each, chosen for minimal: percussion and "
+    "clicks shifted by one to three sixteenths against the grid, extra quiet hats on empty off-beats or a few left out, "
+    "the bass hopping an octave, the stab moved and thinned, now and then the kick resting on the phrase's last beat. "
+    "Nothing is written into the patterns; the first four bars after [[PLAY]] play as written, and WORK PROD plays "
+    "everything as written.",
+    "Spielvariationen: Damit ein Groove nie zweimal ganz gleich klingt, würfelt jede Spur bei jedem Patternwechsel und "
+    "alle vier Takte, ob sie diesmal variiert, jeweils mit 30 bis 50 %, passend zu Minimal: Percussion und Clicks um eine "
+    "bis drei Sechzehntel gegen das Raster verschoben, leise Extra-Hats auf leeren Offbeats oder ein paar weggelassen, "
+    "der Bass springt eine Oktave, der Stab verrutscht und dünnt aus, ab und zu ruht die Kick auf dem letzten Schlag der "
+    "Phrase. In die Patterns wird nichts geschrieben; die ersten vier Takte nach [[PLAY]] spielen wie geschrieben, und "
+    "WORK PROD spielt alles wie geschrieben.",
+    "Variații la redare: ca un groove să nu sune niciodată la fel, la fiecare schimbare de pattern și la fiecare patru "
+    "măsuri fiecare pistă dă cu zarul dacă variază de data asta, cu 30 – 50 %, potrivit pentru minimal: percuția și "
+    "clickurile mutate cu una până la trei șaisprezecimi față de grilă, hat-uri încete în plus pe contratimpi goi sau "
+    "câteva lăsate afară, basul sare o octavă, stab-ul se mută și se rărește, din când în când kick-ul tace pe ultimul "
+    "timp al frazei. În pattern-uri nu se scrie nimic; primele patru măsuri după [[PLAY]] sună cum sunt scrise, iar "
+    "WORK PROD cântă totul cum e scris."))
 p(T("SLICE ([[FX]] three times) cuts up the sound of hat, percussion, stab and click; never the kick and the sub. "
     "GATE opens and shuts it on a grid from the hit (1/32 to 1/128; RANDOM 0 alternates, more shuts slices at "
     "random). STUTTER records the hit's first slice (1/16 to 1/128) and plays it again and again, fainter each time; "

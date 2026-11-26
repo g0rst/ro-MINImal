@@ -28,11 +28,16 @@ K1 bis K4 heißen am Gerät KNOB1 bis KNOB4, ALGO und PRESET heißen ALGORITHM u
 | Browser-Testseite (`docs/index.html`) | läuft (WebAssembly aus demselben Kern) |
 | FM-1-Anbindung (`app/app.c`) im Host-Simulator von fm1-base | läuft, Testskript `app/tests/basic.txt` grün (inkl. Speichern und Neustart) |
 | Firmware-Paket `.fwsc` für das Gerät | wird bei jedem Push von GitHub Actions gebaut (Artefakt `firmware` im Lauf „build“, und auf der Projektseite); besteht die Prüfungen von fm1-base (Image 107 KB, RAM 42 von 96 KB) |
-| Lauf auf einem echten FM-1 | **noch nicht getestet** |
+| Lauf auf einem echten FM-1 | **erster Test 26.11.: Aufspielen klappt, läuft**; noch nicht an der Grenze getestet; Animationen ruckelten oder fielen aus (seither geändert, siehe unten) |
 
-Das Paket ist gebaut, aber nie auf einem Gerät gestartet. Offen bis zum ersten Lauf auf der Hardware: CPU-Last des Renderers, ob der Audio-Pfad aus dem RAM laufen
-muss (`PLAT_RAM_CODE` in fm1-base), die Geschwindigkeit des Display-Neuzeichnens pro Step und der Klang über
-Lautsprecher und Kopfhörer des Geräts.
+Erster Gerätetest (26.11.): Das Paket lässt sich aufspielen und läuft. Die Animationen luden langsam, ruckelten oder
+wurden ganz übersprungen. Geändert seither: (1) Die Shows laufen auf einer eigenen Uhr in Frames: höchstens zwei Frames
+weiter pro gezeichnetem Bild. Ein langsames Display macht die Show länger, statt Bilder auszulassen (der Jingle läuft in
+Echtzeit weiter und kann dann vor dem Bild ankommen). (2) Nur ein Druck auf eine Taste beendet eine Show oder das Intro;
+Regler und gehaltene Tasten nicht mehr (Encoder zucken beim Einschalten, das hat das Intro abgebrochen). (3) `app.c`
+schickt einen Streifen nur an das Display, wenn er sich geändert hat (Hash pro Streifen); die SPI-Übertragung ist der
+langsame Teil. Offen: CPU-Last an der Grenze, ob der Audio-Pfad aus dem RAM laufen muss (`PLAT_RAM_CODE`), der Klang über
+Lautsprecher und Kopfhörer.
 
 **Vor dem Flashen lesen:** Custom-Firmware kann einen FM-1 unbrauchbar machen. Der Chip hat nur eine
 Firmware-Bank und keinen Recovery-Taster; neuere Hardware-Revisionen (M-VAVE-Logo unter dem Display) vertragen
@@ -300,6 +305,7 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | GLO | Grundton, Skala (Moll, Dorisch, Phrygisch, Pentatonik, Phrygisch-dominant, Harmonisch Moll), MIDI-Clock, CHAIN (A-B, A-C, A-D nacheinander, je vier Takte; EVOLVE: A-D und danach neue B, C, D) |
 | GLO gehalten (2 s) | wechselt den Stil ROMI ↔ SUOM1 (neuer Groove im Stil), mit Show: Röhrenbild zieht sich zusammen (Piep); zu suom1saundi UFO-Landung im 8-Bit-Wald, Zoom, Explosion in den Schriftzug, Jingle; zu ro:MINImal fliegt der Name herein. Ein Druck überspringt. GLO tippen wirkt beim Loslassen, kürzer gehalten: nichts |
 | GLO ein zweites Mal | Seite GLOBAL 2: MODE LAZY (B bis D entstehen aus A) oder HARD (vier eigene Patterns); PLAY LOOP, A-D oder RANDOM; AIR (Höhen-Shelf der Summe über etwa 2,5 kHz, bis +6 dB, ab Werk 31 %: Präsenz und Luft); WORK LIVE (Engine-Wechsel in allen Patterns, schnell live) oder PROD (in HARD nur im bearbeiteten Pattern, zum Vorproduzieren) |
+| (beim Spielen) | **Spielvariationen**: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur, ob sie diese Phrase variiert, je Art mit 30–50 % und nach Genre (Tabelle `PV_P` in `romi.c`): ROT (um 1–3 Sechzehntel verschoben), THIN (unbetonte Offbeat-Schläge mit 35 % weg), GHOST (leise Extra-Schläge auf leeren Offbeats), FILL (im letzten Takt der Phrase Extra-Schläge auf 13–16), DROP (letzter Schlag der Phrase aus), OCT (Note eine Oktave versetzt, 35 %), ACC (Akzente neu, 30 %). Nicht destruktiv: die Patterns bleiben, nur das Gespielte ändert sich. Die ersten vier Takte nach PLAY wie geschrieben; WORK PROD spielt immer wie geschrieben |
 | SEL | kurz: Spur stumm; halten: Solo (beim Loslassen) |
 | 2 min nichts berührt | Bildschirmschoner: nur der Name, grau; er pumpt sich bei jeder Kick kugelförmig aus der Mitte auf, pro Step leuchtet der nächste Buchstabe orange (immer nur einer); dahinter, gedimmt, leuchten die 16 × 6 Step-Punkte mit, was spielt; der Name wandert. Jede Berührung weckt ihn und wirkt zugleich |
 | SEL halten + schwarze Tasten 1 bis 6 | jede Spur direkt stumm oder an, auch mehrere zugleich; die gewählte Spur bleibt |

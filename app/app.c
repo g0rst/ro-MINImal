@@ -97,9 +97,12 @@ void app_input_only(void) { input(); }
 
 void app_say(const char *a, const char *b) { romi_message(a, b); }
 
+static uint32_t strip_sum[ROMI_STRIPS], strip_ok;   /* what each strip on the panel shows, as a hash */
+
 void app_ui_init(void)
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
+    strip_ok = 0;
 }
 
 void app_frame(void)
@@ -122,10 +125,17 @@ void app_frame(void)
     for (s = 0; s < ROMI_STRIPS; s++)
         if (dirty >> s & 1u) {
             cv_begin(ROMI_W, ROMI_STRIP_H, C_BLACK);
-            uint32_t i;
+            uint32_t i, h = 2166136261u;
             romi_draw(cv_px, (int)s);
-            for (i = 0; i < ROMI_W * ROMI_STRIP_H; i++)   /* the canvas holds pixels in the panel's byte order */
+            for (i = 0; i < ROMI_W * ROMI_STRIP_H; i++) {   /* the canvas holds pixels in the panel's byte order */
                 cv_px[i] = swap16(cv_px[i]);
+                h = (h ^ cv_px[i]) * 16777619u;
+            }
+            if (strip_ok >> s & 1u && strip_sum[s] == h)
+                continue;               /* the same picture as on the panel: not sent again (the SPI is the slow
+                                         * part; in the shows most strips stay as they were from frame to frame) */
+            strip_sum[s] = h;
+            strip_ok |= 1u << s;
             cv_blit(0, s * ROMI_STRIP_H);
         }
 }

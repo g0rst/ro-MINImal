@@ -124,7 +124,13 @@ sec("Die Regeln", "The rules",
               "<b>TRIBE</b>: two toms, low on the root, high on the fifth, euclidean five or seven in twelve or sixteen. 12 "
               "against 16: the figure meets the kick again only after three bars."),
             L("<b>B</b> variiert, <b>C</b> rollt die Toms zum Takt hoch und lässt die Kick fallen, <b>D</b> geht in die Nachbartonart.",
-              "<b>B</b> varies, <b>C</b> rolls the toms up to the bar and drops the kick, <b>D</b> moves to a related key.")]))
+              "<b>B</b> varies, <b>C</b> rolls the toms up to the bar and drops the kick, <b>D</b> moves to a related key."),
+            L("<b>Spielvariationen</b>: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur mit 30–50 %: die Acid springt "
+              "Oktaven und verschiebt Akzente, die Toms rollen in die nächste Phrase, die Kick setzt auf dem letzten Schlag aus, die "
+              "Hats dünnen aus oder bekommen Geister. Nichts wird geschrieben; WORK PROD spielt alles wie geschrieben.",
+              "<b>Play variations</b>: at each change of pattern and every four bars each track throws at 30–50 %: the acid jumps "
+              "octaves and moves its accents, the toms roll into the next phrase, the kick drops the last beat, the hats thin out or "
+              "get ghosts. Nothing is written; WORK PROD plays everything as written.")]))
 
 sec("Live spielen", "Playing live",
     ("ul", [L("<b>Drop</b>: SEL auf KICK – die Kick ist weg, die Pumpe bleibt. Nochmal SEL: Kick zurück.",

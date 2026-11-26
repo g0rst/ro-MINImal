@@ -947,6 +947,9 @@ int main(int argc, char **argv)
         CHECK(rolls_c > 8 && rolls_c < 35, "C rolled the hats %d times in 80 grooves (about one in four)", rolls_c);
         /* an edit while B plays goes to A, and B follows */
         romi_init(13);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);   /* (a knob no longer ends the intro) */
+        for (k = 0; k < 20; k++) frame(0);
         turn(ROMI_E_PRESET, 1);
         CHECK(romi_state(ROMI_Q_PATTERN) == 1, "PRESETS: pattern %d", romi_state(ROMI_Q_PATTERN));
         tap_button(ROMI_B_ENV);
@@ -1273,6 +1276,51 @@ int main(int argc, char **argv)
         romi_project()->style = 0;
     }
 
+    /* play variations: the first phrase as written; afterwards, over many phrases, the hits differ from what is
+     * written now and then (ROT, THIN, GHOST, FILL, DROP), in every style; PROD: never */
+    {
+        int st2, w, k;
+        for (w = 0; w < 2; w++)
+            for (st2 = 0; st2 < (w ? 1 : 5); st2++) {
+                int bar, first = -1, diff = 0;
+                romi_init(91);
+                frame(0);
+                romi_project()->style = (uint8_t)st2;
+                romi_project()->work = (uint8_t)w;
+                romi_project()->drift = 0;
+                romi_project()->chain = 0;      /* (one pattern, A, looping) */
+                romi_project()->order = 0;
+                for (k = 0; k < ROMI_TRACKS; k++) {
+                    int j;
+                    romi_track_t *tr = &romi_project()->pat[0].tr[k];
+                    for (j = 0; j < 16; j++) tr->step[j].chance = 0, tr->step[j].cond = 0;
+                    tr->dep_src = 0;
+                    tr->acc_src = 0;
+                    tr->len = 16;               /* (no polymeter: each bar the same as written) */
+                }
+                tap_button(ROMI_B_PLAY);
+                for (bar = 0; bar < 64; bar++) {
+                    int h = 0, prev = 0;
+                    for (k = 0; k < ROMI_TRACKS; k++) prev += romi_state(ROMI_Q_HITS + k);
+                    while (romi_state(ROMI_Q_GSTEP) < 16 * (bar + 1)) run(0.004, 0, 0, 0);
+                    for (k = 0; k < ROMI_TRACKS; k++) h += romi_state(ROMI_Q_HITS + k);
+                    h -= prev;
+                    if (bar < 4) {
+                        if (bar == 1) first = h;    /* (bar 0 counts the first step before PLAY's frame) */
+                    } else if (h != first && bar % 4 != 0) {
+                        diff++;
+                    }
+                }
+                tap_button(ROMI_B_PLAY);
+                if (w)
+                    CHECK(diff == 0, "PROD: the bars played differently %d times", diff);
+                else
+                    CHECK(diff >= 4, "style %d: the play variations changed only %d of 48 bars", st2, diff);
+                printf("play variations, style %d %s: %d of 48 bars differ\n", st2, w ? "PROD" : "LIVE", diff);
+            }
+        romi_project()->style = 0;
+    }
+
     /* the links of version 15: trig conditions, FILL on ARP held, accents from another track, the LFOs restarted
      * by a track's hits, the ENV follower; and a version 14 pattern still loads */
     {
@@ -1286,6 +1334,7 @@ int main(int argc, char **argv)
             uint32_t played = 0;
             romi_init(81);
             romi_project()->drift = 0;
+            romi_project()->work = 1;           /* PROD: as written, no play variations */
             tr = &romi_project()->pat[0].tr[ROMI_PERC];
             for (k = 0; k < 16; k++) tr->step[k].flags = 0;
             tr->len = 16;

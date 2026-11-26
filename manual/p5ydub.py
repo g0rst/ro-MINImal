@@ -52,6 +52,12 @@ THEORY = [
      "lengths are the classic way. Here HAT, BUBBLE, CHORD and PING send hard into it."),
     ("<b>Hall:</b> groß und gedämpft, als Federhall gedacht (Lee Perrys Perkussion lief durch einen).",
      "<b>Reverb:</b> big and damped, meant as a spring (Lee Perry ran his percussion through one)."),
+    ("<b>Spielvariationen:</b> bei jedem Patternwechsel und alle vier Takte würfelt jede Spur mit 30–50 %: Raum lassen. Die "
+     "Kick setzt auf dem letzten Schlag aus, Chords, Hats und Glocke dünnen aus, die Blase driftet um ein bis drei Sechzehntel, "
+     "der Bass springt eine Oktave. Nichts wird geschrieben; WORK PROD spielt alles wie geschrieben.",
+     "<b>Play variations:</b> at each change of pattern and every four bars each track throws at 30–50 %: leave space. The "
+     "kick drops the last beat, chords, hats and bell thin out, the bubble drifts by one to three sixteenths, the bass jumps "
+     "an octave. Nothing is written; WORK PROD plays everything as written."),
 ]
 
 SOURCES = [
