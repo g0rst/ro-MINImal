@@ -154,6 +154,10 @@ sec("Die Regeln", "The rules",
               "out before the one or doubles. Nothing is written; WORK PROD plays everything as written.")]))
 
 sec("Live spielen", "Playing live",
+    ("p", L("<b>SHOUT</b>: die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese, "
+            "ein Ruf auf dem Offbeat; mit DRIVE hoch klingt er durchs Megafon.",
+            "<b>SHOUT</b>: the fifth engine (GROOVE 2, knob 1 or 2 all the way right) is a voice made by formant synthesis, "
+            "a shout on the off-beat; with DRIVE up it comes through a megaphone.")),
     ("ul", [L("<b>Mixer</b>: ENV 0,6 s halten. Schwarze Taste 1 bis 6 haut eine Spur rein oder raus, gehalten nur solange. "
               "Der Klassiker: Taste 1 halten – die Kick weg, das Rumpeln steht allein im Raum, loslassen – Einschlag.",
               "<b>Mixer</b>: hold ENV 0.6 s. Black key 1 to 6 slams a track in or out, held only while held. The classic: "

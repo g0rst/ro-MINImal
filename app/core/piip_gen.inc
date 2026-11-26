@@ -91,3 +91,31 @@ static void piip_gen(romi_track_t *tr, int t)
             prev = d;
         }
 }
+
+/* VOX's rules: vocal chops, as each genre uses them, on the chord's tones. ro:MINImal: a word or two off the beat;
+ * suom1saundi: three or four syllables, syncopated; FRE3tek and schr4nz: a shout, on the off-beat; psydub: one or
+ * two long chants; neur0funk: chops on the sixteenths before the snares. */
+static void vox_gen(romi_track_t *tr)
+{
+    static const uint8_t POS[6][6] = {          /* candidate steps, the first ones likeliest */
+        {6, 14, 3, 11, 10, 7},
+        {3, 6, 10, 13, 14, 7},
+        {6, 14, 2, 10, 7, 15},
+        {6, 14, 7, 15, 2, 10},
+        {2, 10, 6, 14, 3, 11},
+        {3, 11, 6, 14, 9, 15},
+    };
+    static const uint8_t N[6][2] = {{2, 3}, {3, 4}, {1, 2}, {1, 2}, {1, 2}, {2, 3}};
+    static const int8_t DEG[6] = {0, 0, 2, 4, 4, 7};   /* the root, the third, the fifth, the octave */
+    int st = STYLE > 5 ? 0 : STYLE, n = N[st][0] + (int)urand((uint32_t)(N[st][1] - N[st][0] + 1)), i, used = 0;
+    tr->len = 16;
+    for (i = 0; i < 6 && used < n; i++)
+        if (urand(4) != 0) {
+            uint32_t s = POS[st][i];
+            int h = harmony_at(s, 16), d = nearest_deg(DEG[urand(6)], h, 0x15u);
+            set_step(tr, s, used == 0, 0, scale_note(d));
+            used++;
+        }
+    if (!used)
+        set_step(tr, POS[st][0], 1, 0, 0);
+}

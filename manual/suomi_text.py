@@ -301,7 +301,7 @@ sec("Sidechain: pumppu", "Sidechain: die Pumpe", "SIDECHAIN: pum",
             "BASSO 127 (die volle Pumpe), die anderen halb. POTKU stumm schalten: die Pumpe bleibt – eine Geister-Kick.",
             "<b>FX</b> cha'logh. Hal: POTKU. mup Hoch latlh bIngDaq yuv. BASSO 127. POTKU yItammoH: pum ratlh.")))
 
-sec("Raidat 5 ja 6: neljä moottoria", "Spur 5 und 6: vier Engines", "He 5 He 6 je: loS QuQ",
+sec("Raidat 5 ja 6: viisi moottoria", "Spur 5 und 6: fünf Engines", "He 5 He 6 je: vagh QuQ",
     ("p", L("<b>HOME</b> kahdesti: GROOVE 2. Nuppi 1 valitsee raidan 5 moottorin, nuppi 2 raidan 6. Uusi moottori tuo äänensä ja "
             "sääntöjensä mukaisen patternin ja tulee <b>mykistettynä</b>: SEL tuo sen mukaan, kun on aika. GLOBAL 2:n WORK: LIVE "
             "vaihtaa kaikissa patterneissa, PROD vain muokattavassa.",
@@ -315,7 +315,12 @@ sec("Raidat 5 ja 6: neljä moottoria", "Spur 5 und 6: vier Engines", "He 5 He 6 
             L("<b>STAB</b>: FM-soinnut, sävellajissa.", "<b>STAB</b>: FM-Akkorde in der Tonart.", "<b>STAB</b>: FM chord."),
             L("<b>SUHINA</b>: kohina, riserit ja laskut. LENGTH ääri-vasemmalla: <b>CLAP</b> iskuille 2 ja 4, ei koskaan ykköselle.",
               "<b>SUHINA</b>: Rauschen, Riser, Downlifter. LENGTH ganz links: <b>CLAP</b> auf 2 und 4, nie auf die Eins.",
-              "<b>SUHINA</b>: chuS. LENGTH poS: <b>CLAP</b>, 2 4 je.")]),
+              "<b>SUHINA</b>: chuS. LENGTH poS: <b>CLAP</b>, 2 4 je."),
+            L("<b>LAULU</b>: ääni formanttisynteesillä: surina, hengitys ja konsonantti kolmen vokaaliresonanssin läpi (U O A E I), "
+              "liukuu seuraaviin vokaaleihin (\u201dja\u201d, \u201dwo\u201d). Tavuja synkopoidusti soinnun sävelillä.",
+              "<b>LAULU</b>: eine Stimme aus Formantsynthese: Summen, Atem und ein Konsonant durch drei Vokal-Resonanzen "
+              "(U O A E I), gleitet zu den nächsten Vokalen („ja“, „wo“). Silben synkopiert auf Akkordtönen.",
+              "<b>LAULU</b>: ghogh. U O A E I. bom.")]),
     ("gen", "engines"))
 
 sec("Pumppu ja säännöt", "Die Pumpe und die Regeln", "pum ra'mey je",

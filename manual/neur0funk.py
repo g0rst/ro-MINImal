@@ -151,6 +151,10 @@ sec("Die Regeln", "The rules",
               "out before the one. WORK PROD plays everything as written.")]))
 
 sec("Live spielen", "Playing live",
+    ("p", L("<b>VOX</b>: die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese: "
+            "Vocal Chops auf den Sechzehnteln vor den Snares, auf den Tönen des Akkords.",
+            "<b>VOX</b>: the fifth engine (GROOVE 2, knob 1 or 2 all the way right) is a voice made by formant synthesis: "
+            "vocal chops on the sixteenths before the snares, on the chord's tones.")),
     ("ul", [L("<b>Der Drop</b>: im Mixer (ENV 0,6 s) schwarze Taste 2 halten – der Reese weg, nur Drums; loslassen.",
               "<b>The drop</b>: in the mixer (ENV 0.6 s) hold black key 2 – the reese gone, drums alone; let go."),
             L("<b>Riser</b>: RISER reinholen (schwarze Taste 6 im Mixer), einen Takt vor dem Drop.",

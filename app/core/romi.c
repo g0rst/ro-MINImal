@@ -345,6 +345,7 @@ static float lfo_wave(const romi_lfo_t *l, int t, int k)
 
 #include "piip_voice.inc"
 #include "noise_voice.inc"
+#include "vox_voice.inc"
 
 /* the sum of the track's LFOs aimed at target, in 0..127 units */
 #if ROMI_SUOMI
@@ -362,7 +363,8 @@ static float voice_env(int t)           /* how loud a voice sounds now, 0..1: it
     if (t >= ROMI_STAB) {               /* tracks 5 and 6: their engine */
         int s = t - ROMI_STAB, en = PAT->tr[t].engine;
         e = en == ROMI_ENG_PIIP ? PI[s].amp * PI[s].vel : en == ROMI_ENG_STAB ? R.stab[s].amp * R.stab[s].vel
-          : en == ROMI_ENG_NOISE ? NZ[s].amp * NZ[s].vel : R.click[s].amp * R.click[s].vel;
+          : en == ROMI_ENG_NOISE ? NZ[s].amp * NZ[s].vel : en == ROMI_ENG_VOX ? VX[s].amp * VX[s].vel
+          : R.click[s].amp * R.click[s].vel;
         return e > 1.0f ? 1.0f : e;
     }
     switch (t) {
@@ -435,7 +437,8 @@ static void trig(int t, int note, float vel, int acc, const uint8_t *lock)
     /* SOUND 2: attack (hat, stab, click), drive (all but the kick: its own is on SOUND), crush (all) */
     {
         shape_t *sh = &R.shape[t];
-        int has_att = t >= ROMI_STAB ? PAT->tr[t].engine == ROMI_ENG_STAB || PAT->tr[t].engine == ROMI_ENG_CLICK
+        int has_att = t >= ROMI_STAB ? PAT->tr[t].engine == ROMI_ENG_STAB || PAT->tr[t].engine == ROMI_ENG_CLICK ||
+                                       PAT->tr[t].engine == ROMI_ENG_VOX
                                      : !STYLE && t == ROMI_HAT;   /* (PIIP, HATTU:
                                                                                          * their own there) */
         float g = t == ROMI_KICK ? 1.0f : 1.0f + (float)q[2] * (6.0f / 127.0f);
@@ -465,6 +468,9 @@ static void trig(int t, int note, float vel, int acc, const uint8_t *lock)
             R.slot_pan[s] = 0.5f;
         } else if (tr->engine == ROMI_ENG_NOISE) {
             noise_trig(s, note, vel, p, q, step_samples());
+            R.slot_pan[s] = 0.5f;
+        } else if (tr->engine == ROMI_ENG_VOX) {
+            vox_trig(s, t, note, vel, acc, R.slide_now, p, q, root);
             R.slot_pan[s] = 0.5f;
         } else if (tr->engine == ROMI_ENG_STAB) {
             stab_v *ST = &R.stab[s];
@@ -1628,7 +1634,8 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         for (k = 0; k < 2; k++) {       /* tracks 5 and 6: their engines */
             uint8_t en = PAT->tr[ROMI_STAB + k].engine;
             v[ROMI_STAB + k] = en == ROMI_ENG_PIIP ? piip_run((int)k) : en == ROMI_ENG_STAB ? stab_run((int)k)
-                             : en == ROMI_ENG_NOISE ? noise_run((int)k) : click_run((int)k);
+                             : en == ROMI_ENG_NOISE ? noise_run((int)k) : en == ROMI_ENG_VOX ? vox_run((int)k)
+                             : click_run((int)k);
         }
 
         /* SOUND 2 on each voice: attack, drive, crush (each skipped when off) */
@@ -2038,8 +2045,10 @@ static void gen_track(int t)
     int g = t;                          /* whose rules: tracks 5 and 6 by their engine (STAB, CLICK, PIIP) */
     if (t >= ROMI_STAB)
         g = tr->engine == ROMI_ENG_STAB ? ROMI_STAB : tr->engine == ROMI_ENG_CLICK ? ROMI_CLICK
-          : tr->engine == ROMI_ENG_NOISE ? -2 : -1;
-    if (g == -2)
+          : tr->engine == ROMI_ENG_NOISE ? -2 : tr->engine == ROMI_ENG_VOX ? -3 : -1;
+    if (g == -3)
+        vox_gen(tr);
+    else if (g == -2)
         noise_gen(tr);
     else if (g < 0)
         piip_gen(tr, t);
@@ -2424,7 +2433,7 @@ static void to_key(romi_pattern_t *d)
     romi_track_t *sb = &d->tr[ROMI_SUB];
     for (i = 0; i < ROMI_STEPS; i++) {
         for (k = ROMI_STAB; k < ROMI_TRACKS; k++)  /* chords and melodies with it; a click or a noise keeps its tone */
-            if (d->tr[k].engine == ROMI_ENG_STAB || d->tr[k].engine == ROMI_ENG_PIIP)
+            if (d->tr[k].engine == ROMI_ENG_STAB || d->tr[k].engine == ROMI_ENG_PIIP || d->tr[k].engine == ROMI_ENG_VOX)
                 d->tr[k].step[i].note = (int8_t)fold(d->tr[k].step[i].note + iv, -7, 12);
         d->tr[ROMI_PERC].step[i].note = (int8_t)fold(d->tr[ROMI_PERC].step[i].note + iv, -5, 14);
         if (!sb->follow)
@@ -2546,6 +2555,7 @@ static void engine_sound(romi_track_t *tr, int en)
         {  40,  78,  84,  90,  86,  64,  40,  30, 24,  0,  0,  0,   0},   /* CLICK: decay freq reso scatter */
         {  30,  46,  40,  30,  76,  80,  70,  40, 24, 64,  0,  0,   0},   /* PIIP: wave decay arp vibrato | SPEED */
         {   1,  56,  77,  40,  80,  64,  20,  50, 24,  0,  0,  0,   0},   /* NOISE: CLAP, tail 150 ms, 1.3 kHz */
+        {  48,  40,  52,  30,  84,  56,  50,  52, 24, 20, 10,  0,  20},   /* VOX: vowel (O..A) glide decay breath */
     };
     const uint8_t *d = D[en % ROMI_NENG];
     int i;
@@ -3290,9 +3300,11 @@ static const char *const TRACK_NAMES[6][ROMI_TRACKS] = {{"KICK", "SUB", "HAT", "
                                                         {"KICK", "RUMBLE", "HAT", "METAL", "CLAP", "ALARM"},
                                                         {"KICK", "DUB", "HAT", "BUBBLE", "CHORD", "PING"},
                                                         {"KICK", "REESE", "HAT", "SNARE", "STAB", "RISER"}};
-static const char *const ENG_NAMES[6][ROMI_NENG] = {{"STAB", "CLICK", "8-BIT", "NOISE"}, {"STAB", "KLIKKI", "PIIP", "SUHINA"},
-                                                    {"STAB", "CLICK", "SCREAM", "SIREN"}, {"STAB", "CLICK", "ALARM", "CLAP"},
-                                                    {"CHORD", "DROP", "PING", "WIND"}, {"STAB", "CLICK", "8-BIT", "RISER"}};   /* (PIIP
+static const char *const ENG_NAMES[6][ROMI_NENG] = {{"STAB", "CLICK", "8-BIT", "NOISE", "VOX"}, {"STAB", "KLIKKI", "PIIP", "SUHINA", "LAULU"},
+                                                    {"STAB", "CLICK", "SCREAM", "SIREN", "SHOUT"},
+                                                    {"STAB", "CLICK", "ALARM", "CLAP", "SHOUT"},
+                                                    {"CHORD", "DROP", "PING", "WIND", "CHANT"},
+                                                    {"STAB", "CLICK", "8-BIT", "RISER", "VOX"}};   /* (PIIP
                                                                                  * is called 8-BIT in ro:MINImal) */
 static const char *track_name(int t)    /* tracks 5 and 6 by their engine */
 {
@@ -3345,6 +3357,7 @@ static const char *const ENG_SOUND[ROMI_NENG][2][4] = {
     {{"DECAY", "FREQ", "RESO", "SCATTER"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"}},     /* CLICK */
     {{"WAVE", "DECAY", "ARP", "VIBRATO"}, {"PITCH", "SPEED", "DRIVE", "CRUSH"}},       /* PIIP */
     {{"LENGTH", "SWEEP", "TONE", "RESO"}, {"PITCH", "SWELL", "DRIVE", "CRUSH"}},       /* NOISE */
+    {{"VOWEL", "GLIDE", "DECAY", "BREATH"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"}},     /* VOX */
 };
 static const char *sound_name(int t, int i)
 {
@@ -3362,7 +3375,7 @@ static const char *sound2_name(int t, int i)
 static int slides(int t)
 {
     if (t >= ROMI_STAB)                 /* tracks 5 and 6: STAB and PIIP slide, a click does not */
-        return EDT->tr[t].engine == ROMI_ENG_STAB || EDT->tr[t].engine == ROMI_ENG_PIIP;
+        return EDT->tr[t].engine == ROMI_ENG_STAB || EDT->tr[t].engine == ROMI_ENG_PIIP || EDT->tr[t].engine == ROMI_ENG_VOX;
     return SUOK ? t == ROMI_SUB || t == ROMI_PERC : t == ROMI_SUB;   /* (FRE3tek: its ACID) */
 }
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};

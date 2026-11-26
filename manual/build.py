@@ -383,10 +383,10 @@ h("b", 5, T("pages", "seiten", "pagini"))
 table(T(["button", "page", "KNOB1", "KNOB2", "KNOB3", "KNOB4"], ["taste", "seite", "KNOB1", "KNOB2", "KNOB3", "KNOB4"],
         ["buton", "pagină", "KNOB1", "KNOB2", "KNOB3", "KNOB4"]),
       ("[[HOME]]", "GROOVE", "TEMPO<br>90 – 160", "SWING<br>50 – 75 %", "DRIFT", "DUCK"),
-      ("[[HOME]] ×2", "GROOVE 2", T("TRACK 5<br>STAB, CLICK, 8-BIT, NOISE", "TRACK 5 (Spur 5)<br>STAB, CLICK, 8-BIT, NOISE",
-                                    "TRACK 5 (pista 5)<br>STAB, CLICK, 8-BIT, NOISE"),
-       T("TRACK 6<br>STAB, CLICK, 8-BIT, NOISE", "TRACK 6 (Spur 6)<br>STAB, CLICK, 8-BIT, NOISE",
-         "TRACK 6 (pista 6)<br>STAB, CLICK, 8-BIT, NOISE"), "FILTER<br>LP ← OFF → HP", "BASS"),
+      ("[[HOME]] ×2", "GROOVE 2", T("TRACK 5<br>STAB, CLICK, 8-BIT, NOISE, VOX", "TRACK 5 (Spur 5)<br>STAB, CLICK, 8-BIT, NOISE, VOX",
+                                    "TRACK 5 (pista 5)<br>STAB, CLICK, 8-BIT, NOISE, VOX"),
+       T("TRACK 6<br>STAB, CLICK, 8-BIT, NOISE, VOX", "TRACK 6 (Spur 6)<br>STAB, CLICK, 8-BIT, NOISE, VOX",
+         "TRACK 6 (pista 6)<br>STAB, CLICK, 8-BIT, NOISE, VOX"), "FILTER<br>LP ← OFF → HP", "BASS"),
       ("[[EDIT]]", "SOUND", T("see “six tracks”", "siehe „sechs spuren“", "vezi „șase piste”"), "", "", ""),
       ("[[EDIT]] ×2", "SOUND 2", "PITCH", T("see above", "siehe oben", "vezi mai sus"), "DRIVE", "CRUSH"),
       ("[[ENV]]", "MIX", "LEVEL", "PAN", "DELAY", "REVERB"),
@@ -459,19 +459,31 @@ p(T("The master, on GROOVE 2 ([[HOME]] twice): FILTER, one knob, low-pass to the
     "mijloc; BASS adaugă încă o dată joasele sub 100 Hz, până la circa +9 dB; perechea lui pentru sus e AIR pe [[GLO]] de două ori, butonul 3: tot ce e peste circa 2,5 kHz încă o dată, până la +6 dB (31 % la pornire: prezență și aer). BEAT REPEAT: ține [[SEL]] și o clapă "
     "albă 1–4, iar suma repetă din acel moment o pătrime, optime, șaisprezecime sau treizecidoime până dai drumul."))
 p(T("Tracks 5 and 6 are free: [[HOME]] twice, GROOVE 2, knobs 1 and 2, and each plays STAB (FM chords), CLICK "
-    "(noise grains), 8-BIT (a sound chip) or NOISE (hiss, risers, the clap), two of the same too. A new engine brings its sound and a pattern in its rules and comes in muted: [[SEL]] brings it in when the "
+    "(noise grains), 8-BIT (a sound chip), NOISE (hiss, risers, the clap) or VOX (a voice), two of the same too. A new engine brings its sound and a pattern in its rules and comes in muted: [[SEL]] brings it in when the "
     "moment is right; undo brings the old one back. The track changes in all four patterns (in HARD the new track "
     "is copied into the other three), as long as [[GLO]] twice, knob 4 WORK, says LIVE. WORK PROD is for producing ahead: in HARD only the pattern edited changes, so a track can play another engine in each pattern. Live, that is a voice to swap without leaving the groove.",
     "Die Spuren 5 und 6 sind frei: [[HOME]] zweimal, GROOVE 2, Regler 1 und 2, und jede spielt STAB (FM-Akkorde), "
-    "CLICK (Rauschkörner), 8-BIT (ein Soundchip) oder NOISE (Rauschen, Riser, der Clap), auch zweimal dasselbe. Eine neue Engine bringt ihren Klang und ein Pattern nach ihren Regeln mit und "
+    "CLICK (Rauschkörner), 8-BIT (ein Soundchip), NOISE (Rauschen, Riser, der Clap) oder VOX (eine Stimme), auch zweimal dasselbe. Eine neue Engine bringt ihren Klang und ein Pattern nach ihren Regeln mit und "
     "kommt stumm dazu: [[SEL]] holt sie rein, wenn der Moment passt; Undo holt das alte zurück. Die Spur wechselt in "
     "allen vier Patterns (bei HARD wird die neue Spur in die anderen drei übernommen), solange [[GLO]] zweimal, Regler 4 WORK, auf LIVE steht. WORK PROD ist zum Vorproduzieren: bei HARD wechselt nur das bearbeitete Pattern, so spielt eine Spur in jedem Pattern eine andere Engine. Live ist das eine "
     "Stimme zum Tauschen, ohne den Groove zu verlassen.",
     "Pistele 5 și 6 sunt libere: [[HOME]] de două ori, GROOVE 2, butoanele 1 și 2, și fiecare cântă STAB (acorduri FM), "
-    "CLICK (boabe de zgomot), 8-BIT (un cip de sunet) sau NOISE (șuierat, risere, clapul), chiar de două ori același. Un engine nou își aduce sunetul și un pattern după regulile lui și "
+    "CLICK (boabe de zgomot), 8-BIT (un cip de sunet), NOISE (șuierat, risere, clapul) sau VOX (o voce), chiar de două ori același. Un engine nou își aduce sunetul și un pattern după regulile lui și "
     "vine pe mut: [[SEL]] îl aduce când e momentul; undo îl aduce înapoi pe cel vechi. Pista se schimbă în toate "
     "cele patru pattern-uri (în HARD pista nouă e copiată în celelalte trei), cât timp [[GLO]] de două ori, butonul 4 WORK, e pe LIVE. WORK PROD e pentru pre-producție: în HARD se schimbă doar pattern-ul editat, așa o pistă poate cânta alt engine în fiecare pattern. Live e o voce de schimbat "
     "fără să ieși din groove."))
+p(T("VOX is a voice made by formant synthesis: a buzzing source at the note (its vibrato growing), breath and a "
+    "consonant at the start, through three resonances at the formants of a vowel. VOWEL picks the vowel (U, O, A, E, "
+    "I), GLIDE lets it move on to the next vowels while the note sounds (\"ya\", \"wo\"), DECAY its length, BREATH how "
+    "much air and consonant. Its rules: vocal chops on the chord's tones, a word or two off the beat; in every style.",
+    "VOX ist eine Stimme aus Formantsynthese: eine summende Quelle auf der Note (ihr Vibrato wächst), Atem und ein "
+    "Konsonant am Anfang, durch drei Resonanzen auf den Formanten eines Vokals. VOWEL wählt den Vokal (U, O, A, E, I), "
+    "GLIDE lässt ihn während der Note zu den nächsten Vokalen gleiten („ja“, „wo“), DECAY die Länge, BREATH wie viel "
+    "Luft und Konsonant. Ihre Regeln: Vocal Chops auf Akkordtönen, ein, zwei Silben neben dem Beat; in jedem Stil.",
+    "VOX e o voce făcută prin sinteză de formanți: o sursă care bâzâie pe notă (vibrato-ul crește), respirație și o "
+    "consoană la început, prin trei rezonanțe pe formanții unei vocale. VOWEL alege vocala (U, O, A, E, I), GLIDE o lasă "
+    "să alunece spre următoarele vocale cât sună nota („ia”, „uo”), DECAY lungimea, BREATH cât aer și consoană. "
+    "Regulile ei: vocal chops pe notele acordului, o silabă-două pe lângă timp; în orice stil."))
 p(T("Play variations: so a groove never sounds quite the same twice, every change of pattern and every four bars "
     "each track throws whether it plays a variation this time, at 30 to 50 % each, chosen for minimal: percussion and "
     "clicks shifted by one to three sixteenths against the grid, extra quiet hats on empty off-beats or a few left out, "

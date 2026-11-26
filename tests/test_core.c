@@ -2050,6 +2050,31 @@ int main(int argc, char **argv)
         }
     }
 
+    /* VOX, the fifth engine, in every style: GROOVE 2 K1 all the way right; it comes muted with vocal chops on the
+     * chord's tones, and sounds (a voice through formants: most of its energy between 250 Hz and 2 kHz) */
+    {
+        romi_track_t *vx;
+        int k, t, on = 0;
+        double peak, rms;
+        romi_init(131);
+        tap_button(ROMI_B_HOME);
+        turn(ROMI_E_K1, 4);
+        vx = &romi_project()->pat[0].tr[ROMI_STAB];
+        CHECK(vx->engine == ROMI_ENG_VOX && vx->mute, "VOX on track 5: engine %d mute %d", vx->engine, vx->mute);
+        for (k = 0; k < 16; k++)
+            on += (vx->step[k].flags & ROMI_ST_ON) != 0;
+        CHECK(on >= 1 && on <= 4, "VOX: %d chops", on);
+        romi_project()->drift = 0;
+        for (k = 0; k < ROMI_PATTERNS; k++)
+            for (t = 0; t < ROMI_TRACKS; t++)
+                romi_project()->pat[k].tr[t].mute = t != ROMI_STAB;
+        tap_button(ROMI_B_PLAY);
+        run(4.0, 0, &peak, &rms);
+        tap_button(ROMI_B_PLAY);
+        printf("VOX: peak %.3f rms %.4f\n", peak, rms);
+        CHECK(peak > 0.05 && peak < 1.01 && rms > 0.005, "VOX sound: peak %g rms %g", peak, rms);
+    }
+
     /* NOISE (SUHINA): a riser swells; the master's FILTER and BASS (GROOVE 2) and BEAT REPEAT (SEL + white key) */
     {
         static int16_t pa[2 * 44100 * 2], pb[2 * 44100 * 2];
@@ -2062,7 +2087,7 @@ int main(int argc, char **argv)
         romi_init(121);
         romi_project()->drift = 0;
         tap_button(ROMI_B_HOME);
-        turn(ROMI_E_K2, 3);                         /* track 6: CLICK -> NOISE */
+        turn(ROMI_E_K2, 2);                         /* track 6: CLICK -> NOISE */
         nz = &romi_project()->pat[0].tr[ROMI_CLICK];
         CHECK(nz->engine == ROMI_ENG_NOISE && nz->mute, "NOISE on track 6: engine %d mute %d", nz->engine, nz->mute);
         CHECK((nz->step[4].flags & ROMI_ST_ON) && (nz->step[12].flags & ROMI_ST_ACC) && !(nz->step[0].flags & ROMI_ST_ON) &&
@@ -2212,7 +2237,7 @@ int main(int argc, char **argv)
         turn(ROMI_E_PRESET, 2);                     /* on C */
         tap_button(ROMI_B_HOME); tap_button(ROMI_B_HOME);
         CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_ENGINE, "GROOVE 2: page %d", romi_state(ROMI_Q_PAGE));
-        turn(ROMI_E_K2, 3);                         /* track 6: NOISE */
+        turn(ROMI_E_K2, 2);                         /* track 6: NOISE */
         for (k = 0; k < 4; k++)
             CHECK(romi_project()->pat[k].tr[ROMI_CLICK].engine == ROMI_ENG_NOISE && romi_project()->pat[k].tr[ROMI_CLICK].mute,
                   "HARD: pattern %c's track 6 engine %d", 'A' + k, romi_project()->pat[k].tr[ROMI_CLICK].engine);

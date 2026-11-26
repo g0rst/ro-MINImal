@@ -58,6 +58,10 @@ THEORY = [
      "<b>Play variations:</b> at each change of pattern and every four bars each track throws at 30–50 %: leave space. The "
      "kick drops the last beat, chords, hats and bell thin out, the bubble drifts by one to three sixteenths, the bass jumps "
      "an octave. Nothing is written; WORK PROD plays everything as written."),
+    ("<b>CHANT:</b> die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese: ein, "
+     "zwei lange Silben, die im Echo verhallen; GLIDE lässt den Vokal wandern.",
+     "<b>CHANT:</b> the fifth engine (GROOVE 2, knob 1 or 2 all the way right) is a voice made by formant synthesis: one "
+     "or two long syllables fading in the echo; GLIDE lets the vowel wander."),
 ]
 
 SOURCES = [

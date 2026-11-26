@@ -46,7 +46,7 @@ typedef struct {
     uint8_t cond;                       /* the trig condition: 0 none, else ROMI_COND_* (held step + ALGORITHM) */
 } romi_step_t;
 /* the engines tracks 5 and 6 can play, in either style */
-enum { ROMI_ENG_STAB, ROMI_ENG_CLICK, ROMI_ENG_PIIP, ROMI_ENG_NOISE, ROMI_NENG };
+enum { ROMI_ENG_STAB, ROMI_ENG_CLICK, ROMI_ENG_PIIP, ROMI_ENG_NOISE, ROMI_ENG_VOX, ROMI_NENG };
 /* trig conditions: 1..17 A:B (plays in bar A of every B: 1:2 2:2, 1:3..3:3, 1:4..4:4, 1:8..8:8), then: */
 enum { ROMI_COND_FILL = 18, ROMI_COND_NFILL, ROMI_COND_PRE, ROMI_COND_NPRE, ROMI_COND_FIRST, ROMI_COND_NFIRST,
        ROMI_NCOND };
@@ -86,7 +86,7 @@ typedef struct {
     uint8_t env_tgt;                    /* 0..11, as an LFO's target */
     uint8_t sl_mode;                    /* SLICE (hat, perc, stab, click): 0 off, 1 GATE, 2 STUTTER, 3 GRAIN */
     uint8_t sl_rate, sl_rand, sl_mix;   /* 0..127: the slices' size, how much is left to chance, dry to sliced */
-    uint8_t engine;                     /* tracks 5 and 6: ROMI_ENG_STAB, _CLICK or _PIIP (GROOVE 2: HOME twice) */
+    uint8_t engine;                     /* tracks 5 and 6: ROMI_ENG_STAB, _CLICK, _PIIP, _NOISE or _VOX (GROOVE 2) */
     romi_lfo_t slfo;                    /* SLICE's own LFO (FX four times): target 0 RATE, 1 RANDOM, 2 MIX */
     romi_lfo_t lfo[ROMI_LFOS];
 } romi_track_t;

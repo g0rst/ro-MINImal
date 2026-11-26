@@ -78,7 +78,7 @@ def facts():
     store = int(re.search(r"#define ROMI_VERSION (\d+)u", _src("romi.h")).group(1))
     return {
         "tracks": {k: tracks[j * n:(j + 1) * n] for j, k in enumerate(S)},
-        "engines": {k: engines[j * 4:(j + 1) * 4] for j, k in enumerate(S)},
+        "engines": {k: engines[j * 5:(j + 1) * 5] for j, k in enumerate(S)},
         "sound": {k: [sound[(j * n + i) * 4:(j * n + i) * 4 + 4] for i in range(n)] for j, k in enumerate(S)},
         "sound2": {k: [sound2[(j * n + i) * 4:(j * n + i) * 4 + 4] for i in range(n)] for j, k in enumerate(S)},
         "tek_def": tek_def, "tek_sc": tek_sc, "sch_def": sch_def, "sch_sc": sch_sc,

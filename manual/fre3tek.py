@@ -133,6 +133,10 @@ sec("Die Regeln", "The rules",
               "get ghosts. Nothing is written; WORK PROD plays everything as written.")]))
 
 sec("Live spielen", "Playing live",
+    ("p", L("<b>SHOUT</b>: die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese; "
+            "in FRE3tek ruft sie auf dem Offbeat. VOWEL wählt den Vokal, GLIDE lässt ihn gleiten, BREATH gibt Luft.",
+            "<b>SHOUT</b>: the fifth engine (GROOVE 2, knob 1 or 2 all the way right) is a voice made by formant synthesis; "
+            "in FRE3tek it shouts on the off-beat. VOWEL picks the vowel, GLIDE lets it glide, BREATH adds air.")),
     ("ul", [L("<b>Drop</b>: SEL auf KICK – die Kick ist weg, die Pumpe bleibt. Nochmal SEL: Kick zurück.",
               "<b>Drop</b>: SEL on KICK – the kick is gone, the pump stays. SEL again: the kick is back."),
             L("<b>Säure auf</b>: ACID, EDIT, CUTOFF langsam hoch; LFO 1 auf CUTOFF, RATE 4 BAR für die lange Spannung.",
