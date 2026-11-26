@@ -161,8 +161,9 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
       ("[[HOME]]", T("page GROOVE; pressed again: GROOVE 2 (the engines of tracks 5 and 6)",
                      "Seite GROOVE; nochmal gedrückt: GROOVE 2 (die Engines der Spuren 5 und 6)",
                      "pagina GROOVE; apăsat din nou: GROOVE 2 (engine-urile pistelor 5 și 6)")),
-      ("[[EDIT]]", T("page SOUND of the track; pressed again: SOUND 2", "Seite SOUND der Spur; nochmal: SOUND 2",
-                     "pagina SOUND a pistei; apăsat din nou: SOUND 2")),
+      ("[[EDIT]]", T("page SOUND of the track; pressed again: SOUND 2; a third time: FILTER",
+                     "Seite SOUND der Spur; nochmal: SOUND 2; ein drittes Mal: FILTER",
+                     "pagina SOUND a pistei; apăsat din nou: SOUND 2; a treia oară: FILTER")),
       ("[[ENV]]", T("page MIX of the track. Held 0.6 s: the mixer (see 'the mixer')",
                     "Seite MIX der Spur. 0,6 s gehalten: der Mixer (siehe „der mixer“)",
                     "pagina MIX a pistei. Ținut 0,6 s: mixerul (vezi „mixerul”)")),
@@ -389,6 +390,7 @@ table(T(["button", "page", "KNOB1", "KNOB2", "KNOB3", "KNOB4"], ["taste", "seite
          "TRACK 6 (pista 6)<br>STAB, CLICK, 8-BIT, NOISE, VOX"), "FILTER<br>LP ← OFF → HP", "BASS"),
       ("[[EDIT]]", "SOUND", T("see “six tracks”", "siehe „sechs spuren“", "vezi „șase piste”"), "", "", ""),
       ("[[EDIT]] ×2", "SOUND 2", "PITCH", T("see above", "siehe oben", "vezi mai sus"), "DRIVE", "CRUSH"),
+      ("[[EDIT]] ×3", "FILTER", "CUTOFF<br>30 Hz – 19 kHz", "RESO", "MODE<br>LP, BP, HP", "ENV<br>−100 … +100 %"),
       ("[[ENV]]", "MIX", "LEVEL", "PAN", "DELAY", "REVERB"),
       ("[[FX]]", "FX", "D.TIME<br>1/16, 1/8, 3/16", "D.FDBK", "R.SIZE", "R.DAMP"),
       ("[[FX]] ×2", "SIDECHAIN", "SOURCE", "DEPTH", "RELEASE", "AMOUNT"),
@@ -472,18 +474,38 @@ p(T("Tracks 5 and 6 are free: [[HOME]] twice, GROOVE 2, knobs 1 and 2, and each 
     "vine pe mut: [[SEL]] îl aduce când e momentul; undo îl aduce înapoi pe cel vechi. Pista se schimbă în toate "
     "cele patru pattern-uri (în HARD pista nouă e copiată în celelalte trei), cât timp [[GLO]] de două ori, butonul 4 WORK, e pe LIVE. WORK PROD e pentru pre-producție: în HARD se schimbă doar pattern-ul editat, așa o pistă poate cânta alt engine în fiecare pattern. Live e o voce de schimbat "
     "fără să ieși din groove."))
+p(T("Every track has a filter of its own after its voice: [[EDIT]] three times, FILTER. CUTOFF from 30 Hz to 19 kHz, "
+    "RESO, MODE low-pass, band-pass or high-pass, ENV how far the track's own envelope opens it (+) or closes it (−) on "
+    "each hit: a pluck, a wah, a duck. An LFO or the MOD page's ENV can move CUTOFF and RESO too (TARGET at the far "
+    "right). Open, it costs nothing; six filters at once cost about a sixth more of the processor.",
+    "Jede Spur hat ihren eigenen Filter hinter der Stimme: [[EDIT]] dreimal, FILTER. CUTOFF von 30 Hz bis 19 kHz, "
+    "RESO, MODE Tiefpass, Bandpass oder Hochpass, ENV wie weit die eigene Hüllkurve der Spur ihn bei jedem Schlag "
+    "öffnet (+) oder schließt (−): ein Zupfen, ein Wah, ein Ducken. Auch ein LFO oder das ENV der Seite MOD kann CUTOFF "
+    "und RESO bewegen (TARGET ganz rechts). Offen kostet er nichts; sechs Filter auf einmal kosten etwa ein Sechstel "
+    "mehr Rechenzeit.",
+    "Fiecare pistă are propriul filtru după voce: [[EDIT]] de trei ori, FILTER. CUTOFF de la 30 Hz la 19 kHz, RESO, "
+    "MODE trece-jos, trece-bandă sau trece-sus, ENV cât de mult îl deschide (+) sau îl închide (−) anvelopa pistei la "
+    "fiecare lovitură: un pluck, un wah, o răsuflare. Un LFO sau ENV-ul paginii MOD pot mișca și CUTOFF și RESO (TARGET "
+    "complet la dreapta). Deschis nu costă nimic; șase filtre deodată costă cam o șesime în plus din procesor."))
 p(T("VOX is a voice made by formant synthesis: a buzzing source at the note (its vibrato growing), breath and a "
     "consonant at the start, through three resonances at the formants of a vowel. VOWEL picks the vowel (U, O, A, E, "
     "I), GLIDE lets it move on to the next vowels while the note sounds (\"ya\", \"wo\"), DECAY its length, BREATH how "
-    "much air and consonant. Its rules: vocal chops on the chord's tones, a word or two off the beat; in every style.",
+    "much air and consonant. Its rules: vocal chops on the chord's tones, each chop its own vowel (a lock on VOWEL), "
+    "one of four figures: single words on the style's places, a stutter (\"ta-ta\"), a run of three sliding syllables, "
+    "or a question and its answer. B moves a chop and turns the vowels on, C stutters into the next bar.",
     "VOX ist eine Stimme aus Formantsynthese: eine summende Quelle auf der Note (ihr Vibrato wächst), Atem und ein "
     "Konsonant am Anfang, durch drei Resonanzen auf den Formanten eines Vokals. VOWEL wählt den Vokal (U, O, A, E, I), "
     "GLIDE lässt ihn während der Note zu den nächsten Vokalen gleiten („ja“, „wo“), DECAY die Länge, BREATH wie viel "
-    "Luft und Konsonant. Ihre Regeln: Vocal Chops auf Akkordtönen, ein, zwei Silben neben dem Beat; in jedem Stil.",
+    "Luft und Konsonant. Ihre Regeln: Vocal Chops auf Akkordtönen, jeder Chop mit eigenem Vokal (ein Lock auf VOWEL), "
+    "eine von vier Figuren: einzelne Silben an den Plätzen des Stils, ein Stottern („ta-ta“), drei gleitende Silben "
+    "hintereinander oder Frage und Antwort. B verschiebt einen Chop und dreht die Vokale weiter, C stottert in den "
+    "nächsten Takt.",
     "VOX e o voce făcută prin sinteză de formanți: o sursă care bâzâie pe notă (vibrato-ul crește), respirație și o "
     "consoană la început, prin trei rezonanțe pe formanții unei vocale. VOWEL alege vocala (U, O, A, E, I), GLIDE o lasă "
     "să alunece spre următoarele vocale cât sună nota („ia”, „uo”), DECAY lungimea, BREATH cât aer și consoană. "
-    "Regulile ei: vocal chops pe notele acordului, o silabă-două pe lângă timp; în orice stil."))
+    "Regulile ei: vocal chops pe notele acordului, fiecare cu vocala ei (un lock pe VOWEL), una din patru figuri: "
+    "silabe singure pe locurile stilului, o bâlbâială („ta-ta”), trei silabe alunecând sau întrebare și răspuns. B "
+    "mută un chop și rotește vocalele, C se bâlbâie în măsura următoare."))
 p(T("Play variations: so a groove never sounds quite the same twice, every change of pattern and every four bars "
     "each track throws whether it plays a variation this time, at 30 to 50 % each, chosen for minimal: percussion and "
     "clicks shifted by one to three sixteenths against the grid, extra quiet hats on empty off-beats or a few left out, "

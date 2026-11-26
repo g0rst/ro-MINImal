@@ -25,39 +25,6 @@
  * CUTOFF MOVE DIRT DECAY | PITCH DETUNE DRIVE CRUSH) and on track 3 a SNARE (a body falling onto its tone, pitched up,
  * noise through a band-pass, tanh: DECAY TONE SNAP CRACK | PITCH CLICK DRIVE CRUSH) */
 
-typedef struct { float g, k, a1, a2, a3, ic1, ic2; } tsvf_t;
-
-static void tsvf_set(tsvf_t *f, float hz, float q)
-{
-    float w;
-    if (hz < 20.0f) hz = 20.0f;
-    if (hz > 18000.0f) hz = 18000.0f;
-    if (q < 0.3f) q = 0.3f;
-    w = hz * (0.5f * INV_SR);
-    f->g = fsin(w) / fsin(w + 0.25f);   /* tan(pi hz / sr) */
-    f->k = 1.0f / q;
-    f->a1 = 1.0f / (1.0f + f->g * (f->g + f->k));
-    f->a2 = f->g * f->a1;
-    f->a3 = f->g * f->a2;
-}
-
-static inline float tsvf_run(tsvf_t *f, float x, int mode)   /* 0 low, 1 band, 2 high */
-{
-    float v3 = x - f->ic2, v1 = f->a1 * f->ic1 + f->a2 * v3, v2 = f->ic2 + f->a2 * f->ic1 + f->a3 * v3;
-    f->ic1 = 2.0f * v1 - f->ic1;
-    f->ic2 = 2.0f * v2 - f->ic2;
-    return mode == 0 ? v2 : mode == 1 ? v1 : x - f->k * v1 - v2;
-}
-
-static inline float ttanh(float x)      /* tanh, rational, exact enough to drive with */
-{
-    float x2;
-    if (x > 3.0f) return 1.0f;
-    if (x < -3.0f) return -1.0f;
-    x2 = x * x;
-    return x * (27.0f + x2) / (27.0f + 9.0f * x2);
-}
-
 #define TK_NHAT 2
 #define TK_NCB 384                      /* the reese's comb (a flanger): 8.7 ms at 44.1 kHz */
 #ifndef NEU_REESE_G

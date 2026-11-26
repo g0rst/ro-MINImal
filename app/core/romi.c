@@ -101,6 +101,8 @@ typedef struct { float att, attc, g, norm, held, levels; int32_t hold, cnt; } sh
 typedef struct { float ph[3], f[3], ft[3], gc, amp, ac, ienv, ic, idx, lp, vel, cf, hp; } stab_v;
 typedef struct { float amp, ac, lp, bp, fc, q, pan, vel; } click_v;
 
+typedef struct { float g, k, a1, a2, a3, ic1, ic2; } tsvf_t;   /* a TPT state-variable filter's state (tsvf_set) */
+
 static struct {
     romi_project_t prj;
     /* audio */
@@ -179,6 +181,9 @@ static struct {
     uint8_t mx_was[7];                  /* and the mutes of their tracks before the press */
     uint32_t mx_ms;                     /* the mixer's meters: 30 frames a second */
     float mx_g[ROMI_TRACKS];            /* each track's mute, smoothed (5 ms): a mute cuts at once, the tails too */
+    tsvf_t flt[ROMI_TRACKS];            /* each track's FILTER, its cutoff and resonance after the LFOs this block */
+    float flt_c[ROMI_TRACKS], flt_q[ROMI_TRACKS];
+    uint8_t flt_on[ROMI_TRACKS];
     romi_track_t eng_keep[ROMI_PATTERNS];   /* HARD, an engine changed: the track as it was in each pattern (undo) */
     uint8_t eng_keep_ok, eng_keep_t;
     uint32_t fx_t;                      /* FX pressed: when (a tap turns the pages, a hold resets the effects) */
@@ -341,6 +346,39 @@ static float lfo_wave(const romi_lfo_t *l, int t, int k)
         return (float)(h >> 8) * (2.0f / 16777216.0f) - 1.0f;
     default: return fsin(ph);
     }
+}
+
+/* a TPT state-variable filter (Zavalishin): low, band, high; stable at any cutoff, cheap to retune */
+
+static void tsvf_set(tsvf_t *f, float hz, float q)
+{
+    float w;
+    if (hz < 20.0f) hz = 20.0f;
+    if (hz > 18000.0f) hz = 18000.0f;
+    if (q < 0.3f) q = 0.3f;
+    w = hz * (0.5f * INV_SR);
+    f->g = fsin(w) / fsin(w + 0.25f);   /* tan(pi hz / sr) */
+    f->k = 1.0f / q;
+    f->a1 = 1.0f / (1.0f + f->g * (f->g + f->k));
+    f->a2 = f->g * f->a1;
+    f->a3 = f->g * f->a2;
+}
+
+static inline float tsvf_run(tsvf_t *f, float x, int mode)   /* 0 low, 1 band, 2 high */
+{
+    float v3 = x - f->ic2, v1 = f->a1 * f->ic1 + f->a2 * v3, v2 = f->ic2 + f->a2 * f->ic1 + f->a3 * v3;
+    f->ic1 = 2.0f * v1 - f->ic1;
+    f->ic2 = 2.0f * v2 - f->ic2;
+    return mode == 0 ? v2 : mode == 1 ? v1 : x - f->k * v1 - v2;
+}
+
+static inline float ttanh(float x)      /* tanh, rational, exact enough to drive with */
+{
+    float x2;
+    if (x > 3.0f) return 1.0f;
+    if (x < -3.0f) return -1.0f;
+    x2 = x * x;
+    return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 
 #include "piip_voice.inc"
@@ -1530,6 +1568,16 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         }
         sc[k] = k == R.prj.sc_src ? 0.0f : (float)PAT->tr[k].sc * (1.0f / 127.0f);
         mx_to[k] = PAT->tr[k].mute || (R.solo >= 0 && R.solo != (int)k) ? 0.0f : 1.0f;
+        {                               /* the track's FILTER: off while an open low-pass with nothing moving it */
+            const romi_track_t *tr = &PAT->tr[k];
+            float lc = lfo_offset((int)k, 12), lq = lfo_offset((int)k, 13);
+            int on = tr->fmode || tr->fcut < 127 || tr->fenv || lc != 0.0f || lq != 0.0f;
+            if (on && !R.flt_on[k])
+                R.flt[k].ic1 = R.flt[k].ic2 = 0.0f;
+            R.flt_on[k] = (uint8_t)on;
+            R.flt_c[k] = (float)tr->fcut + lc;
+            R.flt_q[k] = 0.6f + lim127((float)tr->fres + lq) * (11.0f / 127.0f);
+        }
     }
 
     for (i = 0; i < n; i++) {
@@ -1658,6 +1706,16 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             }
             v[k] = y;
         }
+        for (k = 0; k < ROMI_TRACKS; k++)   /* each track's FILTER (its cutoff anew every 16 samples) */
+            if (R.flt_on[k]) {
+                tsvf_t *f = &R.flt[k];
+                int md = PAT->tr[k].fmode;
+                if ((i & 15u) == 0u) {
+                    float c = lim127(R.flt_c[k] + (float)PAT->tr[k].fenv * 2.0f * voice_env((int)k));
+                    tsvf_set(f, 30.0f * fexp2(c * (9.3f / 127.0f)), R.flt_q[k]);
+                }
+                v[k] = md == 1 ? tsvf_run(f, v[k], 1) * f->k : tsvf_run(f, v[k], md == 2 ? 2 : 0);
+            }
         if (sl_any) {                   /* SLICE (GRAIN on the first two tracks that have it, no more) */
             int ng = 0;
             for (k = SL_FIRST; k < ROMI_TRACKS; k++)
@@ -2303,6 +2361,33 @@ static void slot_rules(romi_pattern_t *d, int which)
                         tr->step[i].chance = 0;
             }
             break;
+        case ROMI_ENG_VOX:              /* B: one chop a sixteenth on and the vowels turned on; C: a stutter into the
+                                         * next bar (the last chop again, twice, quieter) */
+            for (non = 0, i = 0; i < tr->len; i++)
+                if (tr->step[i].flags & ROMI_ST_ON)
+                    on[non++] = i;
+            if (!non)
+                break;
+            if (which == 1) {
+                uint32_t a = on[vrand(non)], b = (a + 1u) % tr->len;
+                if (!(tr->step[b].flags & ROMI_ST_ON)) {
+                    tr->step[b] = tr->step[a];
+                    step_plain(&tr->step[a]);
+                    tr->step[a].flags = 0;
+                }
+                for (i = 0; i < tr->len; i++)
+                    if (tr->step[i].lock[0])
+                        tr->step[i].lock[0] = (uint8_t)(1 + (tr->step[i].lock[0] - 1 + 31) % 155);
+            } else if (tr->len == 16) {
+                romi_step_t l = tr->step[on[non - 1]];
+                for (i = 14; i < 16; i++)
+                    if (!(tr->step[i].flags & ROMI_ST_ON)) {
+                        tr->step[i] = l;
+                        tr->step[i].flags = ROMI_ST_ON;
+                        tr->step[i].lock[0] = (uint8_t)(1 + (i == 14 ? 0 : 124));   /* "u-i" */
+                    }
+            }
+            break;
         case ROMI_ENG_NOISE:
             if (tr->p[0] * 9 / 128 != 0 || tr->len != 16)
                 break;                  /* a sweep: as A */
@@ -2611,6 +2696,10 @@ static void pattern_defaults(romi_pattern_t *p)
         tr->slfo.depth = 0;
         tr->slfo.target = 0;
         tr->slfo.shape = 0;
+        tr->fcut = 127;                               /* FILTER: open, a low-pass that does nothing until turned */
+        tr->fres = 0;
+        tr->fmode = 0;
+        tr->fenv = 0;
         tr->engine = 0;
         {   /* SOUND 2: as the sound was before it had the page (kick click 0.25, pitch 22 ms; sub FM 60 ms; perc
              * bend 12 ms; stab attack 2.3 ms); no pitch, drive or crush */
@@ -2705,12 +2794,16 @@ static void prj_sanitize(romi_project_t *p)
             LIM(tr->acc_src, 0, ROMI_TRACKS);
             LIM(tr->lfo_rst, 0, ROMI_TRACKS);
             LIM(tr->env_src, 0, ROMI_TRACKS);
-            LIM(tr->env_tgt, 0, 11);
+            LIM(tr->env_tgt, 0, 13);
             LIM(tr->sl_mode, 0, t >= SL_FIRST ? 3 : 0);
             LIM(tr->sl_rate, 0, 127);
             LIM(tr->sl_rand, 0, 127);
             LIM(tr->sl_mix, 0, 127);
             LIM(tr->engine, 0, t >= ROMI_STAB ? ROMI_NENG - 1 : 0);
+            LIM(tr->fcut, 0, 127);
+            LIM(tr->fres, 0, 127);
+            LIM(tr->fmode, 0, 2);
+            LIM(tr->fenv, -64, 63);
             LIM(tr->slfo.rate, 0, 8);
             LIM(tr->slfo.target, 0, 2);
             LIM(tr->slfo.shape, 0, 4);
@@ -2724,7 +2817,7 @@ static void prj_sanitize(romi_project_t *p)
             for (i = 0; i < ROMI_LFOS; i++) {
                 LIM(tr->lfo[i].rate, 0, 8);
                 LIM(tr->lfo[i].depth, -64, 63);
-                LIM(tr->lfo[i].target, 0, 11);
+                LIM(tr->lfo[i].target, 0, 13);
                 LIM(tr->lfo[i].shape, 0, 4);
             }
             LIM(tr->eu_hits, 0, tr->len);
@@ -2839,6 +2932,7 @@ static uint32_t pack(int obj, uint8_t *d)   /* d holds ROMI_OBJ_MAX bytes; retur
             d[n++] = tr->sl_mode; d[n++] = tr->sl_rate; d[n++] = tr->sl_rand; d[n++] = tr->sl_mix;
             d[n++] = tr->engine; d[n++] = tr->slfo.rate; d[n++] = (uint8_t)tr->slfo.depth; d[n++] = tr->slfo.target;
             d[n++] = tr->slfo.shape;
+            d[n++] = tr->fcut; d[n++] = tr->fres; d[n++] = tr->fmode; d[n++] = (uint8_t)tr->fenv;   /* (23 on) */
             for (i = 0; i < ROMI_STEPS; i++) {
                 const romi_step_t *st = &tr->step[i];
                 uint32_t sh = (uint32_t)(st->shift + 8), nt = (uint32_t)(st->note - ROMI_NOTE_MIN);
@@ -2887,7 +2981,7 @@ int romi_store_set(int obj, const void *src, uint32_t len)
     /* older versions load: 13 without slide and glide, steps of 2 bytes; 14 without the links of 15 (accent,
      * restart, ENV) and the trig conditions, steps of 3 bytes */
     uint32_t ver = len > 3u ? b[3] : 0u, old = ver == 13u, v14 = ver == 14u, v15 = ver == 15u;
-    uint32_t want = obj ? 5u + ROMI_TRACKS * (19u + 4u * ROMI_LFOS + 4u + (old ? 0u : 3u) + (old || v14 ? 0u : 5u) + (ver >= 18u ? 4u : 0u) + (ver >= 19u ? 5u : 0u) +
+    uint32_t want = obj ? 5u + ROMI_TRACKS * (19u + 4u * ROMI_LFOS + 4u + (old ? 0u : 3u) + (old || v14 ? 0u : 5u) + (ver >= 18u ? 4u : 0u) + (ver >= 19u ? 5u : 0u) + (ver >= 23u ? 4u : 0u) +
                                               (old ? 2u : v14 ? 3u : 4u) * ROMI_STEPS) + 1u
                         : 5u + (ver >= 22u ? 28u : ver >= 21u ? 27u : ver >= 20u ? 26u : ver >= 16u ? 24u : 23u), n = 5, nl, j;   /* (16: the style; 20: the
                                                                            * master's filter and bass) */
@@ -2895,7 +2989,7 @@ int romi_store_set(int obj, const void *src, uint32_t len)
     if (obj < 0 || obj >= ROMI_NOBJ || len < want + 4u || len > ROMI_OBJ_MAX)
         return -1;
     if (b[0] != 'R' || b[1] != 'M' || b[2] != (obj ? 'P' : 'S') || (b[3] != ROMI_VERSION && !old && !v14 && !v15 && ver != 16u && ver != 17u && ver != 18u && ver != 19u &&
-         ver != 20u && ver != 21u) ||
+         ver != 20u && ver != 21u && ver != 22u) ||
         b[4] != (obj ? obj - 1 : 0))
         return -2;
     if (obj)
@@ -2972,6 +3066,15 @@ int romi_store_set(int obj, const void *src, uint32_t len)
                 tr->slfo.depth = 0;
                 tr->slfo.target = 0;
                 tr->slfo.shape = 0;
+            }
+            if (ver >= 23u) {               /* the track's FILTER (23 on) */
+                tr->fcut = b[n]; tr->fres = b[n + 1]; tr->fmode = b[n + 2]; tr->fenv = (int8_t)b[n + 3];
+                n += 4;
+            } else {
+                tr->fcut = 127;
+                tr->fres = 0;
+                tr->fmode = 0;
+                tr->fenv = 0;
             }
             for (i = 0; i < ROMI_STEPS; i++) {
                 romi_step_t *st = &tr->step[i];
@@ -3291,7 +3394,7 @@ static void cat_int(char *d, int v)
 }
 
 /* ------------------------------------------------------------ parameters --- */
-enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK };
+enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK, F_FMODE, F_FCUT };
 typedef struct { const char *name; uint8_t *v; uint8_t lo, hi, fmt, big; } param_t;
 
 static const char *const TRACK_NAMES[6][ROMI_TRACKS] = {{"KICK", "SUB", "HAT", "PERC", "STAB", "CLICK"},
@@ -3313,7 +3416,7 @@ static const char *track_name(int t)    /* tracks 5 and 6 by their engine */
     return TRACK_NAMES[STYLE][t];
 }
 static const char *const PAGE_NAME[ROMI_NPAGES] = {"GROOVE", "SOUND", "MIX", "FX", "GLOBAL", "EUCLID", "SIDECHAIN", "LINK", "TIMING", "LFO 1", "LFO 2", "SOUND 2",
-                                                    "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO"};
+                                                    "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO", "FILTER"};
 static const char *const SOUND_NAMES[6][ROMI_TRACKS][4] = {{
     {"TUNE", "DECAY", "PUNCH", "DRIVE"}, {"DECAY", "FM", "RATIO", "GLIDE"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"DECAY", "FM", "RATIO", "BEND"}, {"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"DECAY", "FREQ", "RESO", "SCATTER"},
@@ -3457,6 +3560,13 @@ static int page_params(param_t p[4])
             P(2, "GLIDE", &tr->glide, 0, 127, F_NUM, 1);
         break;
     }
+    case ROMI_PG_FILTER:                /* every track's own filter, after its voice: LP, BP or HP, the cutoff moved by
+                                         * its own envelope (ENV), and by an LFO (TARGET CUTOFF, RESO) */
+        P(0, "CUTOFF", &tr->fcut, 0, 127, F_FCUT, 1);
+        P(1, "RESO", &tr->fres, 0, 127, F_NUM, 1);
+        P(2, "MODE", &tr->fmode, 0, 2, F_FMODE, 0);
+        P(3, "ENV", (uint8_t *)&tr->fenv, 0, 128, F_LDEPTH, 1);
+        break;
     case ROMI_PG_SOUND2:
         P(0, sound2_name(R.track, 0), &tr->q[0], 0, 48, F_PITCH, 0);
         for (i = 1; i < 4; i++)
@@ -3467,7 +3577,7 @@ static int page_params(param_t p[4])
         romi_lfo_t *l = &tr->lfo[R.page - ROMI_PG_LFO1];
         P(0, "RATE", &l->rate, 0, 8, F_LRATE, 0);
         P(1, "DEPTH", (uint8_t *)&l->depth, 0, 128, F_LDEPTH, 1);
-        P(2, "TARGET", &l->target, 0, 11, F_LTARGET, 0);
+        P(2, "TARGET", &l->target, 0, 13, F_LTARGET, 0);
         P(3, "SHAPE", &l->shape, 0, 4, F_LSHAPE, 0);
         break;
     }
@@ -3503,7 +3613,7 @@ static int page_params(param_t p[4])
         P(0, "RESTART", &tr->lfo_rst, 0, ROMI_TRACKS, F_RST, 0);
         P(1, "ENV SRC", &tr->env_src, 0, ROMI_TRACKS, F_DEPSRC, 0);
         P(2, "ENV DEPTH", (uint8_t *)&tr->env_depth, 0, 128, F_LDEPTH, 1);
-        P(3, "ENV TGT", &tr->env_tgt, 0, 11, F_LTARGET, 0);
+        P(3, "ENV TGT", &tr->env_tgt, 0, 13, F_LTARGET, 0);
         break;
     case ROMI_PG_SC:
         P(0, "SOURCE", &R.prj.sc_src, 0, ROMI_TRACKS - 1, F_TRACK, 0);
@@ -3604,7 +3714,8 @@ static void param_text(const param_t *p, char *t)
     }
     case F_LTARGET: {
         static const char *const MIXT[4] = {"LEVEL", "PAN", "DELAY", "REVERB"};
-        cat(t, v < 4 ? sound_name(R.track, v) : v < 8 ? MIXT[(v - 4) & 3] : sound2_name(R.track, (v - 8) & 3));
+        cat(t, v < 4 ? sound_name(R.track, v) : v < 8 ? MIXT[(v - 4) & 3] : v < 12 ? sound2_name(R.track, (v - 8) & 3)
+               : v == 12 ? "CUTOFF" : "RESO");
         break;
     }
     case F_LSHAPE: {
@@ -3653,6 +3764,18 @@ static void param_text(const param_t *p, char *t)
         if (v > 24)
             cat(t, "+");
         cat_int(t, v - 24);
+        break;
+    case F_FMODE: cat(t, v == 2 ? "HP" : v == 1 ? "BP" : "LP"); break;
+    case F_FCUT:                        /* the cutoff in Hz (kHz above 1000) */
+        v = (int)(30.0f * fexp2((float)v * (9.3f / 127.0f)));
+        if (v >= 1000) {
+            cat_int(t, v / 1000);
+            cat(t, ".");
+            cat_int(t, v / 100 % 10);
+            cat(t, "K");
+        } else {
+            cat_int(t, v);
+        }
         break;
     case F_LDEPTH:                      /* -64..63 as -100..+100 % */
         v = (int8_t)*p->v;
@@ -5228,7 +5351,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
                                                   ROMI_B_SEQ, ROMI_B_FX, ROMI_B_SEQ, ROMI_B_SEQ, ROMI_B_LFO,
                                                   ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, ROMI_B_LFO, ROMI_B_FX,
-                                                  ROMI_B_HOME, ROMI_B_FX};
+                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT};
         uint8_t was = R.page;
         uint32_t pgp = (pressed & ~(1u << ROMI_B_FX | 1u << ROMI_B_GLO | 1u << ROMI_B_HOME | 1u << ROMI_B_ENV)) |
                        (fx_tap ? 1u << ROMI_B_FX : 0u) | (glo_tap ? 1u << ROMI_B_GLO : 0u) |
@@ -5253,6 +5376,8 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.page = ROMI_PG_SLFO;      /* a fourth time: SLICE's LFO */
         if ((pgp & 1u << ROMI_B_EDIT) && was == ROMI_PG_SOUND)
             R.page = ROMI_PG_SOUND2;    /* EDIT again: SOUND 2 */
+        if ((pgp & 1u << ROMI_B_EDIT) && was == ROMI_PG_SOUND2)
+            R.page = ROMI_PG_FILTER;    /* a third time: the track's FILTER */
         if ((pgp & 1u << ROMI_B_HOME) && was == ROMI_PG_HOME)
             R.page = ROMI_PG_ENGINE;    /* HOME again: GROOVE 2, the engines of tracks 5 and 6 */
         if ((pgp & 1u << ROMI_B_GLO) && was == ROMI_PG_GLOBAL)
@@ -5757,7 +5882,7 @@ void romi_lights(uint32_t *buttons, uint32_t *keys, uint32_t *dim_buttons, uint3
     static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
                                                   ROMI_B_SEQ, ROMI_B_FX, ROMI_B_SEQ, ROMI_B_SEQ, ROMI_B_LFO,
                                                   ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, ROMI_B_LFO, ROMI_B_FX,
-                                                  ROMI_B_HOME, ROMI_B_FX};
+                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT};
     const romi_track_t *tr = &PAT->tr[R.track];
     uint32_t b = 1u << PAGE_BTN[R.page], k = 0, dk = 0;
     int i;

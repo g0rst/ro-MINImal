@@ -820,7 +820,11 @@ int main(int argc, char **argv)
         snprintf(path, sizeof path, "%s/screen-sound2.ppm", out);
         write_screen(path);
         tap_button(ROMI_B_EDIT);
-        CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_SOUND, "EDIT three times: page %d", romi_state(ROMI_Q_PAGE));
+        CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_FILTER, "EDIT three times: page %d", romi_state(ROMI_Q_PAGE));
+        snprintf(path, sizeof path, "%s/screen-filter.ppm", out);
+        write_screen(path);
+        tap_button(ROMI_B_EDIT);
+        CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_SOUND, "EDIT four times: page %d", romi_state(ROMI_Q_PAGE));
         /* PITCH: the sub's notes, five up */
         sub = &romi_project()->pat[0].tr[ROMI_SUB];
         sub->follow = 0;
@@ -867,9 +871,44 @@ int main(int argc, char **argv)
         /* an LFO aimed at SOUND 2 */
         tap_key(10);
         tap_button(ROMI_B_LFO);
-        turn(ROMI_E_K3, 20);
-        CHECK(romi_project()->pat[0].tr[ROMI_STAB].lfo[0].target == 11, "LFO target: %d",
+        turn(ROMI_E_K3, 30);                        /* (the last: the FILTER's RESO, 13) */
+        CHECK(romi_project()->pat[0].tr[ROMI_STAB].lfo[0].target == 13, "LFO target: %d",
               romi_project()->pat[0].tr[ROMI_STAB].lfo[0].target);
+    }
+
+    /* the track's FILTER (EDIT three times): a low-pass at its lowest takes the hats' highs away; HP takes the
+     * sub's lows; stored and loaded (version 23) */
+    {
+        static uint8_t obj[ROMI_OBJ_MAX];
+        double p0, r0, p1, r1;
+        uint32_t n;
+        int k, t;
+        romi_init(67);
+        romi_project()->drift = 0;
+        for (t = 0; t < ROMI_TRACKS; t++)
+            for (k = 0; k < ROMI_PATTERNS; k++)
+                romi_project()->pat[k].tr[t].mute = t != ROMI_HAT;
+        tap_button(ROMI_B_PLAY);
+        run(2.0, 0, &p0, &r0);
+        tap_key(5);                                 /* HAT */
+        tap_button(ROMI_B_EDIT); tap_button(ROMI_B_EDIT); tap_button(ROMI_B_EDIT);
+        CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_FILTER, "FILTER: page %d", romi_state(ROMI_Q_PAGE));
+        turn(ROMI_E_K1, -40);                       /* the cutoff down: 127 - 4 x 40, at the bottom */
+        CHECK(romi_project()->pat[0].tr[ROMI_HAT].fcut < 20, "FILTER: cutoff %d", romi_project()->pat[0].tr[ROMI_HAT].fcut);
+        run(2.0, 0, &p1, &r1);
+        tap_button(ROMI_B_PLAY);
+        printf("FILTER: hats rms %.4f, low-passed %.5f\n", r0, r1);
+        CHECK(r1 < r0 * 0.2, "FILTER: the low-pass took nothing (%g of %g)", r1, r0);
+        romi_project()->pat[0].tr[ROMI_HAT].fmode = 2;
+        romi_project()->pat[0].tr[ROMI_HAT].fres = 90;
+        romi_project()->pat[0].tr[ROMI_HAT].fenv = -30;
+        n = romi_store_get(1, obj, sizeof obj);
+        romi_init(68);
+        CHECK(romi_store_set(1, obj, n) == 0 && romi_project()->pat[0].tr[ROMI_HAT].fmode == 2 &&
+              romi_project()->pat[0].tr[ROMI_HAT].fres == 90 && romi_project()->pat[0].tr[ROMI_HAT].fenv == -30 &&
+              romi_project()->pat[0].tr[ROMI_HAT].fcut < 20, "FILTER not stored");
+        CHECK(romi_project()->pat[0].tr[ROMI_KICK].fcut == 127, "FILTER: a new groove's filter closed (%d)",
+              romi_project()->pat[0].tr[ROMI_KICK].fcut);
     }
 
     /* the variations: B, C, D made from A. Over many grooves and every scale: each differs from A; all keep the
@@ -1167,7 +1206,7 @@ int main(int argc, char **argv)
         /* the same object as version 13: drop each track's three bytes, new sum */
         memcpy(o13, obj, 5); o13[3] = 13;
         for (m = 5, k = 5, t = 0; t < ROMI_TRACKS; t++) {
-            memcpy(o13 + m, obj + k, 19 + 4 * ROMI_LFOS + 4); m += 19 + 4 * ROMI_LFOS + 4; k += 19 + 4 * ROMI_LFOS + 4 + 3 + 5 + 4 + 5;
+            memcpy(o13 + m, obj + k, 19 + 4 * ROMI_LFOS + 4); m += 19 + 4 * ROMI_LFOS + 4; k += 19 + 4 * ROMI_LFOS + 4 + 3 + 5 + 4 + 5 + 4;
             {
                 uint32_t q;
                 for (q = 0; q < ROMI_STEPS; q++, k += 4) {   /* (chance 0: sure, the old bits 0) */

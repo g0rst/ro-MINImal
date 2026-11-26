@@ -64,7 +64,7 @@ def gen(name, lang):
     if name == "pages":
         pg = F["pages"]
         rows = [("HOME", f"{pg[0]} · {pg[15]}", "TEMPO, SWING, DRIFT, DUCK · " + UI["pg_home"][lang]),
-                ("EDIT", f"{pg[1]} · {pg[11]}", "SOUND, SOUND 2"),
+                ("EDIT", f"{pg[1]} · {pg[11]} · {pg[17]}", "SOUND · SOUND 2 · CUTOFF, RESO, MODE, ENV"),
                 ("ENV", pg[2], "LEVEL, PAN, DELAY, REVERB"),
                 ("FX", f"{pg[3]} · {pg[6]} · {pg[14]} · {pg[16]}", "DELAY, REVERB · SIDECHAIN · SLICE · SLICE LFO"),
                 ("GLO", f"{pg[4]} · {pg[12]}", UI["pg_glo"][lang]),

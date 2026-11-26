@@ -92,9 +92,18 @@ static void piip_gen(romi_track_t *tr, int t)
         }
 }
 
-/* VOX's rules: vocal chops, as each genre uses them, on the chord's tones. ro:MINImal: a word or two off the beat;
- * suom1saundi: three or four syllables, syncopated; FRE3tek and schr4nz: a shout, on the off-beat; psydub: one or
- * two long chants; neur0funk: chops on the sixteenths before the snares. */
+/* VOX's rules: vocal chops, as each genre uses them, on the chord's tones, each chop its own vowel (a lock on
+ * VOWEL: the chops say something, not the same "a" four times). One of four figures, picked each time:
+ *   WORDS    single syllables on the style's places (ro:MINImal a word or two off the beat; suom1saundi three or
+ *            four, syncopated; FRE3tek and schr4nz a shout on the off-beat; psydub one or two long chants;
+ *            neur0funk chops before the snares)
+ *   STUTTER  a syllable twice on neighbouring sixteenths ("ta-ta"), the second quieter
+ *   RUN      three syllables in a row that slide into each other ("ya-o-i"), on one breath
+ *   ANSWER   a syllable in the first half bar, answered in the second a sixteenth later and on another tone */
+static void vox_lock_vowel(romi_track_t *tr, uint32_t s, int v)   /* VOWEL for this chop: 0 U .. 4 I */
+{
+    tr->step[s].lock[0] = (uint8_t)(1 + (v < 0 ? 0 : v > 4 ? 4 : v) * 31);
+}
 static void vox_gen(romi_track_t *tr)
 {
     static const uint8_t POS[6][6] = {          /* candidate steps, the first ones likeliest */
@@ -107,15 +116,61 @@ static void vox_gen(romi_track_t *tr)
     };
     static const uint8_t N[6][2] = {{2, 3}, {3, 4}, {1, 2}, {1, 2}, {1, 2}, {2, 3}};
     static const int8_t DEG[6] = {0, 0, 2, 4, 4, 7};   /* the root, the third, the fifth, the octave */
-    int st = STYLE > 5 ? 0 : STYLE, n = N[st][0] + (int)urand((uint32_t)(N[st][1] - N[st][0] + 1)), i, used = 0;
+    static const uint8_t FIG_W[6][4] = {        /* how likely each figure is, per style: WORDS STUTTER RUN ANSWER */
+        {4, 2, 1, 3}, {3, 2, 3, 2}, {3, 4, 1, 1}, {3, 4, 0, 2}, {4, 0, 3, 2}, {3, 4, 2, 2}};
+    int st = STYLE > 5 ? 0 : STYLE, i, used = 0, fig = 0, w = 0, r, v0 = (int)urand(5);
+    for (i = 0; i < 4; i++)
+        w += FIG_W[st][i];
+    r = (int)urand((uint32_t)w);
+    while (r >= FIG_W[st][fig])
+        r -= FIG_W[st][fig++];
     tr->len = 16;
-    for (i = 0; i < 6 && used < n; i++)
-        if (urand(4) != 0) {
-            uint32_t s = POS[st][i];
-            int h = harmony_at(s, 16), d = nearest_deg(DEG[urand(6)], h, 0x15u);
-            set_step(tr, s, used == 0, 0, scale_note(d));
-            used++;
+    tr->slide = 0;
+    if (fig == 1) {                             /* STUTTER: a syllable twice, then once more somewhere */
+        uint32_t s = POS[st][urand(2)] & 14u;
+        int d = nearest_deg(DEG[urand(6)], harmony_at(s, 16), 0x15u);
+        set_step(tr, s, 1, 0, scale_note(d));
+        set_step(tr, s + 1u, 0, 0, scale_note(d));
+        vox_lock_vowel(tr, s, v0);
+        vox_lock_vowel(tr, s + 1u, v0);
+        s = (s + 8u) & 15u;
+        set_step(tr, s, 0, 2, scale_note(nearest_deg(DEG[urand(6)], harmony_at(s, 16), 0x15u)));
+        vox_lock_vowel(tr, s, (v0 + 2) % 5);
+        return;
+    }
+    if (fig == 2) {                             /* RUN: three in a row, sliding, the vowel moving on */
+        uint32_t s = POS[st][urand(3)] > 13u ? 12u : POS[st][urand(3)], k;
+        int d = nearest_deg(0, harmony_at(s, 16), 0x15u);
+        for (k = 0; k < 3; k++) {
+            set_step(tr, s + k, k == 0, 0, scale_note(d));
+            vox_lock_vowel(tr, s + k, v0 + (int)k);
+            if (k)
+                tr->slide |= (uint16_t)(1u << (s + k));
+            d = nearest_deg(d + (urand(2) ? 1 : 2), harmony_at(s + k + 1u, 16), 0x15u);
         }
-    if (!used)
-        set_step(tr, POS[st][0], 1, 0, 0);
+        return;
+    }
+    if (fig == 3) {                             /* ANSWER: a question, the answer a sixteenth later, elsewhere */
+        uint32_t s = POS[st][urand(2)] % 8u;
+        int d = nearest_deg(DEG[urand(6)], harmony_at(s, 16), 0x15u);
+        set_step(tr, s, 1, 0, scale_note(d));
+        vox_lock_vowel(tr, s, v0);
+        d = nearest_deg(d + (urand(2) ? 2 : -2), harmony_at(s + 9u, 16), 0x15u);
+        set_step(tr, (s + 9u) & 15u, 0, 0, scale_note(d));
+        vox_lock_vowel(tr, (s + 9u) & 15u, (v0 + 3) % 5);
+        return;
+    }
+    {                                           /* WORDS */
+        int n = N[st][0] + (int)urand((uint32_t)(N[st][1] - N[st][0] + 1));
+        for (i = 0; i < 6 && used < n; i++)
+            if (urand(4) != 0) {
+                uint32_t s = POS[st][i];
+                int h = harmony_at(s, 16), d = nearest_deg(DEG[urand(6)], h, 0x15u);
+                set_step(tr, s, used == 0, 0, scale_note(d));
+                vox_lock_vowel(tr, s, (int)urand(5));
+                used++;
+            }
+        if (!used)
+            set_step(tr, POS[st][0], 1, 0, 0);
+    }
 }
