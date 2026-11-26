@@ -18,7 +18,12 @@
  * 100 % wet (three combs and an allpass, at a quarter of the rate: it only has to carry the lows), retriggered on the
  * sixteenths by the sequencer, low-passed (TONE, 40 to 450 Hz) and high-passed at 30 Hz, saturated; over it a second
  * layer, band-passed above TONE and distorted hard, for the grit in the mids (GRIT). The kick's sidechain ducks it:
- * the pump. TONE SMEAR (the reverb's length) GRIT DECAY (the copy's length) | PITCH ATTACK DRIVE CRUSH */
+ * the pump. TONE SMEAR (the reverb's length) GRIT DECAY (the copy's length) | PITCH ATTACK DRIVE CRUSH 
+ *
+ * neur0funk plays the kick and the hats, on track 1 the REESE (two saws detuned against each other, ground, a
+ * low-pass and a notch moving on the eighths, ground again, the lows cut at 110 Hz, a clean sine an octave under:
+ * CUTOFF MOVE DIRT DECAY | PITCH DETUNE DRIVE CRUSH) and on track 3 a SNARE (a body falling onto its tone, pitched up,
+ * noise through a band-pass, tanh: DECAY TONE SNAP CRACK | PITCH CLICK DRIVE CRUSH) */
 
 typedef struct { float g, k, a1, a2, a3, ic1, ic2; } tsvf_t;
 
@@ -54,6 +59,12 @@ static inline float ttanh(float x)      /* tanh, rational, exact enough to drive
 }
 
 #define TK_NHAT 2
+#ifndef NEU_REESE_G
+#define NEU_REESE_G 0.8f                /* neur0funk's balance: the reese and the snare as loud as the kick */
+#endif
+#ifndef NEU_SNARE_G
+#define NEU_SNARE_G 2.4f
+#endif
 #ifndef TK_BASS_G
 #define TK_BASS_G 4.0f                  /* memetek's balance: the bass the body, the hats over it */
 #endif
@@ -78,13 +89,17 @@ static struct {
     struct { float ph[7], phs, f, ft, gc, amp, peak, ka, cut, kc, floorc, cut0, q, vel, k, nk, sub; int32_t att; uint32_t cr;
              int wave, on; tsvf_t lp; } bass;
     tk_hat_t hat[TK_NHAT];
+    struct { float ph1, ph2, phs, f, ft, gc, amp, ka, att, ainc, lph, linc, move, cut0, det, dk, dnk, hp, vel; uint32_t cr;
+             int on; tsvf_t lp, nt; } ree;   /* neur0funk's reese */
+    struct { float ph, f, fend, kf, ab, kb, an, kn, k, nk, vel; tsvf_t bp; } sn;   /* and its snare */
     uint32_t hat_rr;
 } TK;
 
 static void tk_panic(void)
 {
     int i;
-    TK.kick.amp = TK.bass.amp = TK.rum.amp = 0.0f;
+    TK.kick.amp = TK.bass.amp = TK.rum.amp = TK.ree.amp = TK.sn.ab = TK.sn.an = 0.0f;
+    TK.ree.on = 0;
     for (i = 0; i < TK_RDL; i++)
         TK.rum.dl[i] = 0.0f;
     TK.bass.on = 0;
@@ -115,7 +130,53 @@ static void tk_trig(int t, int note, float vel, int acc, int slide, const uint8_
         TK.kick.vel = vel;
         break;
     }
+    case ROMI_PERC:                     /* neur0funk's SNARE: DECAY TONE SNAP CRACK | CLICK */
+        if (NEU) {
+            float dec = pmap(drifted(t, 0, p[0]), 0.04f, 3.5f);
+            TK.sn.fend = pmap((float)p[1], 120.0f, 2.5f) * fexp2((float)note * (1.0f / 12.0f));   /* (pitched up:
+                                                                                              * neuro's snare) */
+            TK.sn.f = TK.sn.fend * 1.7f;
+            TK.sn.kf = decay_coef(0.012f);
+            TK.sn.ab = 1.0f;
+            TK.sn.kb = decay_coef(dec * 0.5f / 6.9078f);
+            TK.sn.an = ((float)p[2] * (1.2f / 127.0f)) * (1.0f + (float)q[1] * (1.0f / 127.0f));
+            TK.sn.kn = decay_coef(dec * 0.75f / 6.9078f);
+            TK.sn.k = 2.0f;
+            TK.sn.nk = 1.0f / ttanh(2.0f);
+            TK.sn.vel = vel * (acc ? 1.1f : 1.0f);
+            TK.sn.ph = 0.0f;
+            tsvf_set(&TK.sn.bp, pmap(drifted(t, 1, p[3]), 1200.0f, 2.5f), 0.9f);
+        }
+        break;
     case ROMI_SUB:
+        if (NEU) {                      /* neur0funk: the REESE. CUTOFF MOVE DIRT DECAY | DETUNE */
+            float hz = note_hz(root + 12.0f + (float)note);
+            if ((glide || slide) && TK.ree.amp > 0.02f) {
+                TK.ree.gc = 1.0f - decay_coef(glide ? pmap((float)glide, 0.004f, 5.0f) : 0.03f);
+            } else {
+                TK.ree.f = hz;
+                TK.ree.gc = 1.0f;
+            }
+            TK.ree.ft = hz;
+            if (!(slide && TK.ree.amp > 0.02f)) {
+                TK.ree.amp = 0.0f;
+                TK.ree.att = 1.0f;
+                TK.ree.lph = 0.75f;     /* the movement starts closed, on every note */
+            }
+            TK.ree.ainc = 1.0f / (0.004f * (float)ROMI_SR);
+            TK.ree.ka = decay_coef(pmap(drifted(t, 1, p[3]), 0.05f, 6.0f) / 6.9078f);
+            TK.ree.linc = (float)R.prj.bpm * (acc ? 1.0f / 15.0f : 1.0f / 30.0f) * INV_SR * 16.0f;   /* an eighth (an
+                                                                       * accent: a sixteenth), per 16 samples */
+            TK.ree.move = (float)p[1] * (1.0f / 127.0f);
+            TK.ree.cut0 = pmap(drifted(t, 0, p[0]), 80.0f, 6.0f);
+            TK.ree.det = 0.002f + (float)q[1] * (0.02f / 127.0f);
+            TK.ree.dk = 1.0f + (float)p[2] * (6.0f / 127.0f);
+            TK.ree.dnk = 1.0f / ttanh(TK.ree.dk);
+            TK.ree.vel = vel * (acc ? 1.15f : 1.0f);
+            TK.ree.on = 1;
+            TK.ree.cr = 0;
+            break;
+        }
         if (SCH) {                      /* schr4nz: the RUMBLE. TONE SMEAR GRIT DECAY | ATTACK */
             float g = (float)p[2] * (1.0f / 127.0f), at = pmap((float)q[1], 0.001f, 5.3f);   /* 1 to 40 ms */
             TK.rum.fend = note_hz(root + (float)note);   /* the kick's own note */
@@ -212,7 +273,8 @@ static float tk_env(int t)
 {
     switch (t) {
     case ROMI_KICK: return TK.kick.amp * TK.kick.vel;
-    case ROMI_SUB: return SCH ? TK.rum.amp * TK.rum.att * TK.rum.vel : TK.bass.amp * TK.bass.vel * 1.25f;
+    case ROMI_PERC: return NEU ? (TK.sn.ab > TK.sn.an ? TK.sn.ab : TK.sn.an) * TK.sn.vel : 0.0f;
+    case ROMI_SUB: return NEU ? TK.ree.amp * TK.ree.vel : SCH ? TK.rum.amp * TK.rum.att * TK.rum.vel : TK.bass.amp * TK.bass.vel * 1.25f;
     default: {
         float e = 0.0f;
         int v;
@@ -299,6 +361,49 @@ static inline void tk_voices(float *v)
         x = ttanh(TK.rum.k * (x + ttanh(6.0f * m) * 0.6f * TK.rum.grit)) * TK.rum.nk * TK.rum.vel;
         TK.rum.hp += (x - TK.rum.hp) * 0.0043f;   /* under 30 Hz out */
         x -= TK.rum.hp;
+    } else if (NEU) {                   /* REESE: two saws a few cents apart, ground, a low-pass and a notch moving on
+                                         * the eighths, ground again, its lows cut at 110 Hz; under it a clean sine */
+        if (TK.ree.on) {
+            float s1, s2, y, sub;
+            if ((TK.ree.cr++ & 15u) == 0u) {
+                float l = fsin(TK.ree.lph), fc = TK.ree.cut0 * fexp2(TK.ree.move * 2.5f * l);
+                TK.ree.lph += TK.ree.linc;
+                TK.ree.lph -= (float)(int)TK.ree.lph;
+                fc = fc < 60.0f ? 60.0f : fc > 9000.0f ? 9000.0f : fc;
+                tsvf_set(&TK.ree.lp, fc, 1.7f);
+                tsvf_set(&TK.ree.nt, fc * 1.8f > 12000.0f ? 12000.0f : fc * 1.8f, 0.8f);
+            }
+            TK.ree.f += (TK.ree.ft - TK.ree.f) * TK.ree.gc;
+            TK.ree.ph1 += TK.ree.f * (1.0f + TK.ree.det) * INV_SR;
+            TK.ree.ph2 += TK.ree.f * (1.0f - TK.ree.det) * INV_SR;
+            TK.ree.phs += TK.ree.f * 0.5f * INV_SR;   /* the sub: an octave under (the reese sits an octave up) */
+            TK.ree.ph1 -= (float)(int)TK.ree.ph1;
+            TK.ree.ph2 -= (float)(int)TK.ree.ph2;
+            TK.ree.phs -= (float)(int)TK.ree.phs;
+            s1 = 2.0f * TK.ree.ph1 - 1.0f;
+            s2 = 2.0f * TK.ree.ph2 - 1.0f;
+            y = ttanh((s1 + s2) * 0.5f * TK.ree.dk) * TK.ree.dnk;   /* DIRT, before the filter */
+            y = tsvf_run(&TK.ree.lp, y, 0);
+            y -= tsvf_run(&TK.ree.nt, y, 1) * TK.ree.nt.k;   /* the notch: the phasing */
+            y = ttanh(y * 3.0f);                              /* and ground again */
+            TK.ree.hp += (y - TK.ree.hp) * 0.0157f;           /* its lows out: the sub is the sine's */
+            y -= TK.ree.hp;
+            sub = fsin(TK.ree.phs) * 0.7f;
+            if (TK.ree.att > 0.0f && TK.ree.amp < 1.0f) {
+                TK.ree.amp += TK.ree.ainc;
+                if (TK.ree.amp >= 1.0f) {
+                    TK.ree.amp = 1.0f;
+                    TK.ree.att = 0.0f;
+                }
+            } else {
+                TK.ree.amp *= TK.ree.ka;
+            }
+            x = (y * 1.5f + sub) * TK.ree.amp * TK.ree.vel * NEU_REESE_G;
+            if (TK.ree.att <= 0.0f && TK.ree.amp < 5e-4f) {
+                TK.ree.on = 0;
+                TK.ree.amp = 0.0f;
+            }
+        }
     } else if (TK.bass.on) {            /* ACID: memetek's 8-bit bass */
         float f, o, s;
         if ((TK.bass.cr++ & 15u) == 0u) {
@@ -375,4 +480,17 @@ static inline void tk_voices(float *v)
             TK.hat[i].on = 0;
     }
     v[ROMI_HAT] = x * TK_HAT_G;
+    if (NEU) {                          /* SNARE: a body falling onto its tone, noise through a band-pass, ground */
+        float y = 0.0f;
+        if (TK.sn.ab > 5e-4f || TK.sn.an > 5e-4f) {
+            TK.sn.f = TK.sn.fend + (TK.sn.f - TK.sn.fend) * TK.sn.kf;
+            TK.sn.ph += TK.sn.f * INV_SR;
+            TK.sn.ph -= (float)(int)TK.sn.ph;
+            y = fsin(TK.sn.ph) * TK.sn.ab + tsvf_run(&TK.sn.bp, brand(&R.rng), 1) * TK.sn.an * 1.6f;
+            TK.sn.ab *= TK.sn.kb;
+            TK.sn.an *= TK.sn.kn;
+            y = ttanh(TK.sn.k * y) * TK.sn.nk * TK.sn.vel * NEU_SNARE_G;
+        }
+        v[ROMI_PERC] = y;
+    }
 }

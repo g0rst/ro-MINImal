@@ -212,7 +212,7 @@ static struct {
     float cmp_env, crush_l, crush_r;    /* FRE3tek's master: the level its compressor follows, the crusher's hold */
     uint32_t crush_n;
     uint32_t jg_n, jg_rng;
-    float jg_ph, jg_lp;
+    float jg_ph, jg_lp, jg_ph2;
     uint32_t sv_hits[ROMI_TRACKS];      /* hits seen: they light the dots, the kick's swell the name */
     uint8_t sv_glow[ROMI_TRACKS][16];   /* each dot's light, fading */
     uint8_t sv_env;                     /* the swell, 255 on a kick, settling */
@@ -271,16 +271,27 @@ static const float PERC_RATIO[8] = {1.0f, 1.41f, 1.73f, 2.0f, 2.76f, 3.5f, 4.07f
 
 #define PAT (&R.prj.pat[R.prj.cur_pat])   /* the pattern playing */
 #if ROMI_SUOMI
-#define STYLE (R.prj.style)                 /* 0 ro:MINImal, 1 suom1saundi, 2 FRE3tek, 3 schr4nz, 4 psydub */
+#define STYLE (R.prj.style)                 /* 0 ro:MINImal, 1 suom1saundi, 2 FRE3tek, 3 schr4nz, 4 psydub, 5 neur0funk */
 #else
 #define STYLE 0
 #endif
 #define SUOMI (STYLE == 1)
 #define TEK (STYLE == 2)
 #define SCH (STYLE == 3)                /* schr4nz (GLO held 2 s in FRE3tek) */
-#define TEKV (STYLE == 2 || STYLE == 3)   /* memetek's voices and master: FRE3tek and schr4nz */
+#define TEKV (STYLE == 2 || STYLE == 3 || STYLE == 5)   /* memetek's voices and master: FRE3tek, schr4nz, neur0funk */
+#define NEU (STYLE == 5)                /* neur0funk (HOME held 2 s in schr4nz) */
+#define TPERC (TEKV && !NEU)            /* track 4 is ro:MINImal's percussion (FRE3tek, schr4nz; neur0funk: a snare) */
 #define PSY (STYLE == 4)                /* psydub (HOME held 2 s in suom1saundi) */
 #define SUOK (STYLE == 1 || STYLE == 4) /* suom1saundi's voices and variation rules: it and psydub */
+#ifndef NEU_IN
+#define NEU_IN 0.2f                     /* neur0funk: the sum into the drive (milder), out of the compressor */
+#endif
+#ifndef NEU_DRIVE
+#define NEU_DRIVE 2.4f
+#endif
+#ifndef NEU_MASTER
+#define NEU_MASTER 1.45f
+#endif
 #ifndef SCH_IN
 #define SCH_IN 0.15f                    /* schr4nz: the sum into the drive, the drive, out of the compressor */
 #endif
@@ -343,7 +354,7 @@ static float voice_env(int t)           /* how loud a voice sounds now, 0..1: it
 {
     float e;
 #if ROMI_SUOMI
-    if (STYLE && t < ROMI_STAB && !(TEKV && t == ROMI_PERC)) {
+    if (STYLE && t < ROMI_STAB && !(TPERC && t == ROMI_PERC)) {
         e = su_env(t);
         return e > 1.0f ? 1.0f : e;
     }
@@ -501,7 +512,7 @@ static void trig(int t, int note, float vel, int acc, const uint8_t *lock)
         return;
     }
 #if ROMI_SUOMI
-    if (STYLE && !(TEKV && t == ROMI_PERC)) {   /* suom1saundi's voices on tracks 1..4 (FRE3tek, schr4nz: track 4
+    if (STYLE && !(TPERC && t == ROMI_PERC)) {   /* suom1saundi's voices on tracks 1..4 (FRE3tek, schr4nz: track 4
                                                  * is ro:MINImal's percussion, FM toms or metal) */
         su_trig(t, note, vel, acc, R.slide_now, p, q, root);
         return;
@@ -692,7 +703,7 @@ static int cond_ok(int t, uint32_t c, uint32_t g)
  *   OCT    a note an octave up (a bass: down from above) at 35 % (bass, acid, stab, 8-bit)
  *   ACC    accents thrown anew at 30 % (the push moves: acid, hats, rumble) */
 enum { PV_ROT = 1, PV_THIN = 2, PV_GHOST = 4, PV_FILL = 8, PV_DROP = 16, PV_OCT = 32, PV_ACC = 64 };
-static const uint8_t PV_P[5][ROMI_TRACKS][7] = {
+static const uint8_t PV_P[6][ROMI_TRACKS][7] = {
     /*      ROT THIN GHOST FILL DROP OCT ACC */
     {   /* ro:MINImal: minimal and microhouse: things move against the grid, the bass hops, the kick rests */
         { 0,  0,  0,  0, 30,  0,  0}, { 0,  0,  0,  0,  0, 35,  0}, { 0, 30, 40,  0,  0,  0,  0},
@@ -709,6 +720,9 @@ static const uint8_t PV_P[5][ROMI_TRACKS][7] = {
     }, {/* psydub: space: the kick drops out, stabs thin, the percussion drifts, the bass hops */
         { 0,  0,  0,  0, 40,  0,  0}, { 0,  0,  0,  0,  0, 35,  0}, { 0, 40,  0,  0,  0,  0, 30},
         {40, 30,  0,  0,  0,  0,  0}, { 0, 45,  0,  0,  0, 30,  0}, {35, 40,  0,  0,  0,  0,  0},
+    }, {/* neur0funk: the snare rolls in and ghosts, the reese jumps and pushes, the kick drops before the one */
+        { 0,  0,  0, 30, 35,  0,  0}, { 0,  0,  0,  0,  0, 40, 35}, { 0, 30, 40,  0,  0,  0,  0},
+        { 0,  0, 45, 40,  0,  0,  0}, {30, 40,  0,  0,  0,  0,  0}, {30,  0,  0,  0,  0,  0,  0},
     },
 };
 
@@ -720,7 +734,7 @@ static void pv_roll(void)
         if (R.prj.work)
             continue;                   /* PROD: as written */
         for (k = 0; k < 7; k++)
-            if (xs32(&R.rng) % 100u < PV_P[STYLE > 4 ? 0 : STYLE][t][k])
+            if (xs32(&R.rng) % 100u < PV_P[STYLE > 5 ? 0 : STYLE][t][k])
                 R.pv[t] |= (uint8_t)(1u << k);
         R.pv_rot[t] = (uint8_t)(1u + xs32(&R.rng) % 3u);
     }
@@ -1246,7 +1260,7 @@ static inline void master_run(float *l, float *r, float mf, float mq, int mode)
  * screen zooms, the bang: noise and a low square, dying away. A square at a quarter duty, as a sound chip */
 #define JG_S(t) ((uint32_t)((t) * (float)ROMI_SR))
 #define JG_UFO 0.462f                   /* the UFO starts after the collapse: 14 frames */
-#define JG_LONG(m) ((m) == 1u || (m) == 5u || (m) == 7u || (m) == 9u)   /* the shows with a sound of their own */
+#define JG_LONG(m) ((m) == 1u || (m) == 5u || (m) == 7u || (m) == 9u || (m) == 11u)   /* the shows with a sound of their own */
 /* psydub's bowl: a struck bowl, partials at 1, 2.76, 5.4, 8.9 times 196 Hz, each dying at its own rate; t seconds since the strike */
 static float psy_bowl(float t)
 {
@@ -1268,9 +1282,10 @@ static float jingle(void)
     float t, f, a, o;
     uint32_t n;
     if (R.jg_want) {                    /* (4: the UFO at power-on, without the tube) */
-        R.jg_n = R.jg_want == 3u ? 0u : R.jg_want == 4u || R.jg_want == 6u || R.jg_want == 8u || R.jg_want == 10u
-                 ? JG_S(JG_UFO) + 1u : 1u;
-        R.jg_mode = R.jg_want == 4u ? 1u : R.jg_want == 6u ? 5u : R.jg_want == 8u ? 7u : R.jg_want == 10u ? 9u : R.jg_want;
+        R.jg_n = R.jg_want == 3u ? 0u : R.jg_want == 4u || R.jg_want == 6u || R.jg_want == 8u || R.jg_want == 10u ||
+                 R.jg_want == 12u ? JG_S(JG_UFO) + 1u : 1u;
+        R.jg_mode = R.jg_want == 4u ? 1u : R.jg_want == 6u ? 5u : R.jg_want == 8u ? 7u : R.jg_want == 10u ? 9u :
+                    R.jg_want == 12u ? 11u : R.jg_want;   /* (11: neur0funk's reese and break, 12 at power-on) */
                                         /* (5: FRE3tek's kicks, 6 at power-on; 7: schr4nz's breath and press, 8) */
         R.jg_want = 0;
         R.jg_ph = 0.0f;
@@ -1294,6 +1309,44 @@ static float jingle(void)
         if (n == JG_S(0.30f) - 1u)
             R.jg_ph = 0.0f;
         return 0.0f;
+    } else if (R.jg_mode == 11u) {     /* neur0funk: a reese rises out of nothing (two saws a few cents apart, the
+                                         * filter opening, stuttering at 1/32 as the picture glitches), then at the
+                                         * name a kick and a snare at 174, and the reese torn off */
+        float u, s1, s2;
+        n -= JG_S(JG_UFO);
+        t = (float)n * (1.0f / (float)ROMI_SR);
+        if (t >= 2.4f) {
+            R.jg_n = 0;
+            return 0.0f;
+        }
+        o = 0.0f;
+        if (t < 1.45f) {
+            R.jg_ph += 87.3f * (1.0f / (float)ROMI_SR);
+            R.jg_ph2 += 87.3f * 1.012f * (1.0f / (float)ROMI_SR);
+            R.jg_ph -= (float)(int)R.jg_ph;
+            R.jg_ph2 -= (float)(int)R.jg_ph2;
+            s1 = 2.0f * R.jg_ph - 1.0f;
+            s2 = 2.0f * R.jg_ph2 - 1.0f;
+            R.jg_lp += ((s1 + s2) * 0.5f - R.jg_lp) * (0.01f + 0.25f * t * t);   /* the filter opens */
+            u = clip1(R.jg_lp * (1.0f + 3.0f * t)) * 0.34f * (t < 0.3f ? t * 3.33f : 1.0f);
+            if (t > 0.8f && ((n >> 9) & 1u))   /* the stutter (512 samples: about a 1/32 at 174) */
+                u *= 0.15f;
+            o += u;
+        }
+        if (t >= 1.45f && t < 2.3f) {   /* the drop: kick at 1.45, snare at 1.795 (a beat at 174) */
+            u = t - 1.45f;
+            R.jg_ph += (48.0f + 180.0f * fexp2(-u * 70.0f)) * (1.0f / (float)ROMI_SR);
+            R.jg_ph -= (float)(int)R.jg_ph;
+            o += clip1(fsin(R.jg_ph) * 2.5f) * 0.45f * fexp2(-u * 9.0f);
+            if (t >= 1.795f) {
+                float v = t - 1.795f;
+                R.jg_ph2 += (210.0f + 120.0f * fexp2(-v * 60.0f)) * (1.0f / (float)ROMI_SR);
+                R.jg_ph2 -= (float)(int)R.jg_ph2;
+                o += (fsin(R.jg_ph2) * 0.3f + (float)((int32_t)xs32(&R.jg_rng) >> 16) * (1.0f / 32768.0f) * 0.35f)
+                     * fexp2(-v * 16.0f);
+            }
+        }
+        return o;
     } else if (R.jg_mode == 9u) {      /* psydub: a bowl struck, its dub echo (a dotted eighth at 100: 0.45 s, each
                                          * repeat fainter), under it a round kick that falls to a thud */
         float u;
@@ -1506,7 +1559,7 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
 #if ROMI_SUOMI
         if (STYLE) {
             su_voices(v);
-            if (TEKV)
+            if (TPERC)
                 v[ROMI_PERC] = perc_run();
         } else
 #endif
@@ -1671,12 +1724,15 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
                                          * rate), a compressor at -10 dB, 6:1, 3 ms attack, 250 ms release. schr4nz:
                                          * the drive harder, the crusher finer (12 bits, half the rate): it grinds, it
                                          * does not fizz */
-            float pk, pr, g, dk = SCH ? SCH_DRIVE : 3.65f, q = SCH ? 2048.0f : 512.0f;
-            l *= SCH ? SCH_IN : TEK_IN;
-            r *= SCH ? SCH_IN : TEK_IN;
+            float pk, pr, g, dk = NEU ? NEU_DRIVE : SCH ? SCH_DRIVE : 3.65f, q = SCH ? 2048.0f : 512.0f;
+            l *= NEU ? NEU_IN : SCH ? SCH_IN : TEK_IN;
+            r *= NEU ? NEU_IN : SCH ? SCH_IN : TEK_IN;
             l = ttanh(dk * (l > 1.5f ? 1.5f : l < -1.5f ? -1.5f : l));
             r = ttanh(dk * (r > 1.5f ? 1.5f : r < -1.5f ? -1.5f : r));
-            if (R.crush_n++ % (SCH ? 2u : 3u) == 0u) {
+            if (NEU) {                  /* neur0funk: no crusher (clean, loud: the dirt is in the reese) */
+                R.crush_l = l;
+                R.crush_r = r;
+            } else if (R.crush_n++ % (SCH ? 2u : 3u) == 0u) {
                 R.crush_l = (float)(int)(l * q + (l < 0.0f ? -0.5f : 0.5f)) / q;
                 R.crush_r = (float)(int)(r * q + (r < 0.0f ? -0.5f : 0.5f)) / q;
             }
@@ -1687,8 +1743,8 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             pk = pk > pr ? pk : pr;
             R.cmp_env = pk + (R.cmp_env - pk) * (pk > R.cmp_env ? 0.99247f : 0.99991f);
             g = R.cmp_env > 0.316f ? (0.316f + (R.cmp_env - 0.316f) * (1.0f / 6.0f)) / R.cmp_env : 1.0f;
-            l *= g * (SCH ? SCH_MASTER : TEK_MASTER);
-            r *= g * (SCH ? SCH_MASTER : TEK_MASTER);
+            l *= g * (NEU ? NEU_MASTER : SCH ? SCH_MASTER : TEK_MASTER);
+            r *= g * (NEU ? NEU_MASTER : SCH ? SCH_MASTER : TEK_MASTER);
         }
 #endif
         if (R.mus_on ? R.mus_g < 1.0f : R.mus_g > 0.0f) {   /* the show: the music out with the picture (0.3 s),
@@ -1899,6 +1955,7 @@ static uint32_t pick_steps(uint32_t *out, uint32_t n, const uint8_t *cand, const
 #include "tek_gen.inc"
 #include "sch_gen.inc"
 #include "psy_gen.inc"
+#include "neu_gen.inc"
 #endif
 #include "piip_gen.inc"
 
@@ -1990,6 +2047,8 @@ static void gen_track(int t)
 #if ROMI_SUOMI
     if (PSY && g < ROMI_STAB)
         psy_gen(tr, g, d);              /* psydub's rules for its own four */
+    else if (NEU && g < ROMI_STAB)
+        neu_gen(tr, g, d);              /* neur0funk's rules for its own four */
     else if (SCH && g < ROMI_STAB)
         sch_gen(tr, g, d);              /* schr4nz's rules for its own four */
     else if (TEK && g < ROMI_STAB)
@@ -2574,11 +2633,13 @@ static void pattern_defaults(romi_pattern_t *p)
         sch_defaults(p);
     else if (PSY)
         psy_defaults(p);
+    else if (NEU)
+        neu_defaults(p);
 #endif
     /* tracks 5 and 6: ro:MINImal starts with STAB and CLICK, suom1saundi with PIIP and CLICK, FRE3tek with PIIP and
      * NOISE, schr4nz with NOISE (a clap) and PIIP */
-    engine_sound(&p->tr[ROMI_STAB], SCH ? ROMI_ENG_NOISE : STYLE && !PSY ? ROMI_ENG_PIIP : ROMI_ENG_STAB);
-    engine_sound(&p->tr[ROMI_CLICK], TEK ? ROMI_ENG_NOISE : SCH || PSY ? ROMI_ENG_PIIP : ROMI_ENG_CLICK);
+    engine_sound(&p->tr[ROMI_STAB], SCH ? ROMI_ENG_NOISE : STYLE && !PSY && !NEU ? ROMI_ENG_PIIP : ROMI_ENG_STAB);
+    engine_sound(&p->tr[ROMI_CLICK], TEK || NEU ? ROMI_ENG_NOISE : SCH || PSY ? ROMI_ENG_PIIP : ROMI_ENG_CLICK);
 #if ROMI_SUOMI
     if (TEK)
         tek_engines(p);                 /* the screech and the sirens */
@@ -2586,6 +2647,8 @@ static void pattern_defaults(romi_pattern_t *p)
         sch_engines(p);                 /* the clap and the alarm */
     else if (PSY)
         psy_engines(p);                 /* the dub chord and the ping */
+    else if (NEU)
+        neu_engines(p);                 /* the stab and the riser */
 #endif
 }
 
@@ -2608,7 +2671,7 @@ static void prj_sanitize(romi_project_t *p)
     LIM(p->cur_pat, 0, ROMI_PATTERNS - 1);
     LIM(p->chain, 0, 4);
     LIM(p->mode, 0, 1);
-    LIM(p->style, 0, ROMI_SUOMI ? 4 : 0);
+    LIM(p->style, 0, ROMI_SUOMI ? 5 : 0);
     LIM(p->work, 0, 1);
     LIM(p->air, 0, 127);
     LIM(p->order, 0, 2);
@@ -2973,7 +3036,20 @@ static void prj_style_defaults(void)
     p->sc_src = ROMI_KICK;
     p->dly_time = 2;
     p->air = 40;                        /* a little presence and air (+2.4 dB): the hats and the clicks forward */
-    if (PSY) {                          /* psydub: 100 BPM (the genre: 70..110, often 80..100), a little loose, D
+    if (NEU) {                          /* neur0funk: 174 BPM (drum & bass: 170..176), straight, F minor; the reese
+                                         * ducked by the kick, a short dark delay, a small room */
+        p->bpm = 174;
+        p->swing = 50;
+        p->drift = 18;
+        p->duck = 70;
+        p->sc_rel = 30;
+        p->root = 29;                   /* F1 */
+        p->scale = 0;                   /* minor */
+        p->dly_fb = 36;
+        p->rev_size = 40;
+        p->rev_damp = 70;
+        p->air = 30;
+    } else if (PSY) {                   /* psydub: 100 BPM (the genre: 70..110, often 80..100), a little loose, D
                                          * phrygian; the delay long and dark (a dotted
                                          * eighth, feedback 78), a big reverb, the kick ducking the others only softly */
         p->bpm = 100;
@@ -3080,7 +3156,7 @@ void romi_init(uint32_t seed)
 #define C_MID (PSY ? RGB(128, 104, 82) : RGB(150, 147, 138))
 #define C_DIM (PSY ? RGB(176, 157, 126) : RGB(92, 90, 84))
 #define C_LINE (PSY ? RGB(212, 198, 168) : RGB(44, 43, 40))   /* empty steps, rules */
-#define C_ACC (PSY ? RGB(181, 89, 60) : SCH ? RGB(255, 204, 0) : TEK ? RGB(178, 22, 34) : STYLE ? RGB(170, 255, 60) : RGB(255, 98, 44))
+#define C_ACC (NEU ? RGB(0, 255, 176) : PSY ? RGB(181, 89, 60) : SCH ? RGB(255, 204, 0) : TEK ? RGB(178, 22, 34) : STYLE ? RGB(170, 255, 60) : RGB(255, 98, 44))
                                         /* the one colour: orange; suom1saundi's acid green; FRE3tek's dark red;
                                          * schr4nz's warning yellow */
 
@@ -3208,14 +3284,15 @@ static void cat_int(char *d, int v)
 enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK };
 typedef struct { const char *name; uint8_t *v; uint8_t lo, hi, fmt, big; } param_t;
 
-static const char *const TRACK_NAMES[5][ROMI_TRACKS] = {{"KICK", "SUB", "HAT", "PERC", "STAB", "CLICK"},
+static const char *const TRACK_NAMES[6][ROMI_TRACKS] = {{"KICK", "SUB", "HAT", "PERC", "STAB", "CLICK"},
                                                         {"POTKU", "BASSO", "HATTU", "HAPPO", "PIIP", "KLIKKI"},
                                                         {"KICK", "ACID", "HAT", "TRIBE", "SCREAM", "SIREN"},
                                                         {"KICK", "RUMBLE", "HAT", "METAL", "CLAP", "ALARM"},
-                                                        {"KICK", "DUB", "HAT", "BUBBLE", "CHORD", "PING"}};
-static const char *const ENG_NAMES[5][ROMI_NENG] = {{"STAB", "CLICK", "8-BIT", "NOISE"}, {"STAB", "KLIKKI", "PIIP", "SUHINA"},
+                                                        {"KICK", "DUB", "HAT", "BUBBLE", "CHORD", "PING"},
+                                                        {"KICK", "REESE", "HAT", "SNARE", "STAB", "RISER"}};
+static const char *const ENG_NAMES[6][ROMI_NENG] = {{"STAB", "CLICK", "8-BIT", "NOISE"}, {"STAB", "KLIKKI", "PIIP", "SUHINA"},
                                                     {"STAB", "CLICK", "SCREAM", "SIREN"}, {"STAB", "CLICK", "ALARM", "CLAP"},
-                                                    {"CHORD", "DROP", "PING", "WIND"}};   /* (PIIP
+                                                    {"CHORD", "DROP", "PING", "WIND"}, {"STAB", "CLICK", "8-BIT", "RISER"}};   /* (PIIP
                                                                                  * is called 8-BIT in ro:MINImal) */
 static const char *track_name(int t)    /* tracks 5 and 6 by their engine */
 {
@@ -3225,7 +3302,7 @@ static const char *track_name(int t)    /* tracks 5 and 6 by their engine */
 }
 static const char *const PAGE_NAME[ROMI_NPAGES] = {"GROOVE", "SOUND", "MIX", "FX", "GLOBAL", "EUCLID", "SIDECHAIN", "LINK", "TIMING", "LFO 1", "LFO 2", "SOUND 2",
                                                     "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO"};
-static const char *const SOUND_NAMES[5][ROMI_TRACKS][4] = {{
+static const char *const SOUND_NAMES[6][ROMI_TRACKS][4] = {{
     {"TUNE", "DECAY", "PUNCH", "DRIVE"}, {"DECAY", "FM", "RATIO", "GLIDE"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"DECAY", "FM", "RATIO", "BEND"}, {"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"DECAY", "FREQ", "RESO", "SCATTER"},
 }, {                                    /* suom1saundi */
@@ -3240,8 +3317,11 @@ static const char *const SOUND_NAMES[5][ROMI_TRACKS][4] = {{
 }, {                                    /* psydub: suom1saundi's kick, bass, hat and acid, the bass a dub bass */
     {"TUNE", "DECAY", "SWEEP", "DRIVE"}, {"CUTOFF", "RESO", "ENVMOD", "DECAY"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"CUTOFF", "RESO", "ENVMOD", "DECAY"}, {"WAVE", "DECAY", "ARP", "VIBRATO"}, {"DECAY", "FREQ", "RESO", "SCATTER"},
+}, {                                    /* neur0funk: memetek's kick and hat, the reese, a snare of its own */
+    {"TUNE", "DECAY", "SWEEP", "DRIVE"}, {"CUTOFF", "MOVE", "DIRT", "DECAY"}, {"DECAY", "TONE", "METAL", "OPEN"},
+    {"DECAY", "TONE", "SNAP", "CRACK"}, {"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"LENGTH", "SWEEP", "TONE", "RESO"},
 }};
-static const char *const SOUND2_NAMES[5][ROMI_TRACKS][4] = {{
+static const char *const SOUND2_NAMES[6][ROMI_TRACKS][4] = {{
     {"PITCH", "CLICK", "P.TIME", "CRUSH"}, {"PITCH", "FM.TIME", "DRIVE", "CRUSH"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"},
     {"PITCH", "B.TIME", "DRIVE", "CRUSH"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"},
 }, {
@@ -3256,6 +3336,9 @@ static const char *const SOUND2_NAMES[5][ROMI_TRACKS][4] = {{
 }, {
     {"PITCH", "CLICK", "SNAP", "CRUSH"}, {"PITCH", "WAVE", "DRIVE", "CRUSH"}, {"PITCH", "CHIP", "DRIVE", "CRUSH"},
     {"PITCH", "WAVE", "DRIVE", "CRUSH"}, {"PITCH", "SPEED", "DRIVE", "CRUSH"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"},
+}, {
+    {"PITCH", "CLICK", "SNAP", "CRUSH"}, {"PITCH", "DETUNE", "DRIVE", "CRUSH"}, {"PITCH", "CHIP", "DRIVE", "CRUSH"},
+    {"PITCH", "CLICK", "DRIVE", "CRUSH"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"}, {"PITCH", "SWELL", "DRIVE", "CRUSH"},
 }};
 static const char *const ENG_SOUND[ROMI_NENG][2][4] = {
     {{"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"PITCH", "ATTACK", "DRIVE", "CRUSH"}},   /* STAB */
@@ -3323,7 +3406,7 @@ static int page_params(param_t p[4])
             }
             break;
         }
-        if (STYLE && !(TEKV && R.track == ROMI_PERC))
+        if (STYLE && !(TPERC && R.track == ROMI_PERC))
             break;
         if (R.track == ROMI_SUB && !STYLE)
             p[2].fmt = F_SUBRATIO;
@@ -3519,7 +3602,7 @@ static void param_text(const param_t *p, char *t)
     case F_MODE: cat(t, v ? "HARD" : "LAZY"); break;
     case F_ORDER: cat(t, v == 1 ? "A-D" : v == 2 ? "RANDOM" : "LOOP"); break;
     case F_RST: cat(t, v && v <= ROMI_TRACKS ? track_name(v - 1) : "FREE"); break;
-    case F_STYLE: cat(t, v == 4 ? "P5YD" : v == 3 ? "SCHR4" : v == 2 ? "FRE3" : v ? "SUOM1" : "ROMI"); break;
+    case F_STYLE: cat(t, v == 5 ? "NEUR0" : v == 4 ? "P5YD" : v == 3 ? "SCHR4" : v == 2 ? "FRE3" : v ? "SUOM1" : "ROMI"); break;
     case F_WORK: cat(t, v ? "PROD" : "LIVE"); break;
     case F_ENGINE: cat(t, ENG_NAMES[STYLE][v % ROMI_NENG]); break;
     case F_SLTGT: cat(t, v == 1 ? "RANDOM" : v == 2 ? "MIX" : "RATE"); break;
@@ -3613,8 +3696,8 @@ static int glyph(int ch)
  * than the edges) and settles; grey, and on every step the next letter orange, one at a time. Behind it, dimmed,
  * the sequencer's dots light with what plays. The name drifts and bounces off the edges. Drawn in the main loop, 30 frames a
  * second; nothing of the audio path. */
-#define SV_NAME (PSY ? "P5YDUB" : SCH ? "SCHR4NZ" : TEK ? "FRE3TEK" : STYLE ? "SUOM1SAUNDI" : "ro:MINImal")
-#define SV_PX (TEKV || PSY ? 3.2f : STYLE ? 2.2f : 2.6f)   /* a font pixel, at rest (the longer name smaller) */
+#define SV_NAME (NEU ? "NEUR0FUNK" : PSY ? "P5YDUB" : SCH ? "SCHR4NZ" : TEK ? "FRE3TEK" : STYLE ? "SUOM1SAUNDI" : "ro:MINImal")
+#define SV_PX (NEU ? 2.6f : TEKV || PSY ? 3.2f : STYLE ? 2.2f : 2.6f)   /* a font pixel, at rest (the longer name smaller) */
 static int sv_len(void) { const char *s = SV_NAME; int n = 0; while (s[n]) n++; return n; }
 #define SV_PUMP 0.22f                   /* how much a kick swells all of it */
 #define SV_SWELL 0.14f                  /* and the middle more: the ball */
@@ -3644,7 +3727,16 @@ static void draw_mascot(int cx, int cy, float env)
     float k = 1.0f + env * (SV_PUMP + SV_SWELL * 0.5f);
     int hit = env > 0.45f, j;
 #define MS(v) ((int)((float)(v) * k + 0.5f))
-    if (PSY) {                          /* the Om, in brown, its crescent and dot terracotta on the beat */
+    if (NEU) {                          /* an oscilloscope: its screen, the reese's wave, bent on the beat */
+        int x;
+        rect(cx - MS(44), cy - MS(30), MS(88), MS(60), C_DIM);
+        rect(cx - MS(41), cy - MS(27), MS(82), MS(54), C_LINE);
+        for (x = -MS(38); x < MS(38); x++) {
+            float u = (float)x / (float)MS(38);
+            float w = fsin(u * 1.5f) * 0.6f + fsin(u * 1.5f * (hit ? 3.1f : 2.0f)) * 0.3f;
+            rect(cx + x, cy + (int)(w * (float)MS(20)), 1, 2, hit ? C_ACC : C_MID);
+        }
+    } else if (PSY) {                   /* the Om, in brown, its crescent and dot terracotta on the beat */
         int i;
         for (i = 0; i < 7; i++)
             psy_stroke(i, 1.0f, cx - 3, cy, 0.92f * k, 3, i == 6 && hit ? C_ACC : C_FG);
@@ -3684,7 +3776,7 @@ static void draw_mascot(int cx, int cy, float env)
 static void draw_saver(void)
 {
     const char *name = SV_NAME;
-    int k, n, letters = PSY ? 6 : TEKV ? 7 : STYLE ? 11 : 9, lit = R.playing ? (int)(R.gstep_ui % (uint32_t)letters) : -1;   /* the step's
+    int k, n, letters = NEU ? 9 : PSY ? 6 : TEKV ? 7 : STYLE ? 11 : 9, lit = R.playing ? (int)(R.gstep_ui % (uint32_t)letters) : -1;   /* the step's
                                                                                  * letter (not the colon) */
     float hw = (float)(6 * sv_len() - 1) * 0.5f;   /* half the name's width, in font pixels */
     float cx = (float)R.sv_x * (1.0f / 16.0f), cy = (float)R.sv_y * (1.0f / 16.0f), env = (float)R.sv_env * (1.0f / 255.0f);
@@ -3774,10 +3866,11 @@ static void saver_frame(void)
 #define TEK_FRAMES 66
 #define SCH_FRAMES 70
 #define PSY_FRAMES 86
-#define FADE_OF(u) ((u) == 3u ? 4u : (u) == 4u ? 5u : (u) == 5u ? 6u : (u))   /* the show's name faded into the pages */
-#define JG_OF(u) ((u) == 3u ? 5u : (u) == 4u ? 7u : (u) == 5u ? 9u : (u))   /* the show's sound */
+#define NEU_FRAMES 72
+#define FADE_OF(u) ((u) == 3u ? 4u : (u) == 4u ? 5u : (u) == 5u ? 6u : (u) == 6u ? 7u : (u))   /* the show's name faded into the pages */
+#define JG_OF(u) ((u) == 3u ? 5u : (u) == 4u ? 7u : (u) == 5u ? 9u : (u) == 6u ? 11u : (u))   /* the show's sound */
 #define CHANGE_MS(m) ((uint32_t)(CRT_FRAMES + ((m) == 1u ? UFO_FRAMES : (m) == 3u ? TEK_FRAMES : (m) == 4u ? SCH_FRAMES \
-                                                 : (m) == 5u ? PSY_FRAMES : FLY_FRAMES)) * 33u)
+                                                 : (m) == 5u ? PSY_FRAMES : (m) == 6u ? NEU_FRAMES : FLY_FRAMES)) * 33u)
 #define GREY(v) RGB(v, v, v)
 static float uf_fx, uf_fy, uf_z;        /* the focus, in world pixels; a world pixel, in screen pixels */
 static void wpx(float x, float y, float w, float h, uint16_t c)
@@ -4116,6 +4209,88 @@ static void psy_stroke(int k, float u1, int ox, int oy, float s, int r, uint16_t
         psy_disc(ox + (int)((x - 58.0f) * s + 1000.5f) - 1000, oy + (int)((y - 50.0f) * s + 1000.5f) - 1000, r, c);
     }
 }
+/* neur0funk: a lab's oscilloscope on black, its grid in a dark green. A clean sine; a second wave a few cents off
+ * joins it and they beat into a reese, bent harder and harder; rows of the picture slip sideways, lines flash cyan
+ * and magenta; then the name comes in letter by letter, split into colours, and settles, the 0 toxic green */
+#define NEU_GRN RGB(0, 255, 176)
+#define NEU_MAG RGB(255, 40, 160)
+#define NEU_CYA RGB(40, 200, 255)
+static void draw_neu_name(int sc, int y, int e)   /* e: frames since the name came; 99: settled */
+{
+    static const char NM[] = "NEUR0FUNK";
+    int i, w = 9 * 6 * sc - sc, x0 = 120 - w / 2;
+    for (i = 0; i < 9; i++) {
+        char one[2];
+        int x = x0 + i * 6 * sc, j = 0, settled = e >= i * 2 + 8;
+        uint32_t h = uf_hash((uint32_t)(e * 31 + i));
+        if (e < i * 2)
+            continue;                   /* not yet */
+        one[0] = NM[i];
+        one[1] = 0;
+        if (!settled) {                 /* coming in: jittered, split into magenta and cyan */
+            j = (int)(h % 7u) - 3;
+            text(x - 2, y + j, one, NEU_MAG, sc);
+            text(x + 2, y - j, one, NEU_CYA, sc);
+        }
+        text(x, y + j / 2, one, i == 4 ? NEU_GRN : RGB(230, 236, 232), sc);
+    }
+}
+static void draw_neu(int f)
+{
+    int x, y, py = 0, k;
+    float a = f < 12 ? 0.0f : f < 40 ? (float)(f - 12) * (1.0f / 28.0f) : 1.0f;   /* how much reese */
+    float amp = f < 6 ? (float)f * (1.0f / 6.0f) : 1.0f, dirt = 1.0f + a * 4.0f;
+    int name = f >= 44, e = f - 44;
+    uint16_t wc = name ? RGB(0, 110, 80) : NEU_GRN;
+    rect(0, cv_y0, ROMI_W, ROMI_STRIP_H, 0x0000u);   /* black, already (C_BG is still schr4nz's steel) */
+    for (x = 0; x < ROMI_W; x += 24)    /* the grid */
+        rect(x, cv_y0, 1, ROMI_STRIP_H, RGB(0, 44, 30));
+    for (y = 0; y < ROMI_H; y += 24)
+        rect(0, y, ROMI_W, 1, RGB(0, 44, 30));
+    rect(0, 120, ROMI_W, 1, RGB(0, 70, 48));
+    for (x = 0; x < ROMI_W; x++) {      /* the wave */
+        float u = (float)x * (1.0f / 240.0f), p1 = u * 3.0f + (float)f * 0.05f, p2 = u * 3.0f * 1.06f + (float)f * 0.03f;
+        float s1 = 2.0f * (p1 - (float)(int)p1) - 1.0f, s2 = 2.0f * (p2 - (float)(int)p2) - 1.0f;
+        float w = fsin(p1) * (1.0f - a) + (s1 + s2) * 0.5f * a;
+        int yy;
+        w = clip1(w * dirt) * amp;
+        yy = 120 - (int)(w * 70.0f);
+        if (x) {
+            int lo = yy < py ? yy : py, hi = yy < py ? py : yy;
+            rect(x, lo, 2, hi - lo + 2, wc);
+        }
+        py = yy;
+    }
+    if (f >= 16 && cv) {                /* glitches: rows slip sideways, lines flash */
+        int n = f < 44 ? (f - 16) / 3 + 1 : f < 58 ? 6 : 1;
+        for (k = 0; k < n; k++) {
+            uint32_t h = uf_hash((uint32_t)(f * 13 + k));
+            int gy = (int)(h % 240u), gh = 2 + (int)(h >> 8 & 7u), dx = (int)(h >> 12 & 31u) - 16, r;
+            for (r = gy; r < gy + gh; r++) {
+                uint16_t *row, tmp[ROMI_W];
+                int i;
+                if (r < cv_y0 || r >= cv_y0 + ROMI_STRIP_H)
+                    continue;
+                row = cv + (r - cv_y0) * ROMI_W;
+                for (i = 0; i < ROMI_W; i++)
+                    tmp[i] = row[(i - dx + ROMI_W) % ROMI_W];
+                for (i = 0; i < ROMI_W; i++)
+                    row[i] = tmp[i];
+            }
+            if (h >> 20 & 1u)
+                rect((int)(h >> 21 & 127u), gy, 40 + (int)(h >> 24 & 63u), 1, (h >> 30 & 1u) ? NEU_MAG : NEU_CYA);
+        }
+    }
+    if (name) {
+        if (e < 2)                      /* the drop: a flash */
+            rect(0, cv_y0, ROMI_W, ROMI_STRIP_H, e ? RGB(0, 60, 44) : RGB(200, 255, 236));
+        rect(0, 120 - 10 - 8, ROMI_W, 21 + 16, 0x0000u);
+        draw_neu_name(3, 120 - 10, e);
+        if (e >= 22)
+            text(120 - text_w("DRUM & BASS 174", 1) / 2, 160, "DRUM & BASS 174", RGB(0, 140, 100), 1);
+    }
+}
+
 static void draw_psy(int f)
 {
     static const uint8_t RINGC[4][3] = {{222, 207, 174}, {214, 198, 160}, {206, 190, 150}, {198, 182, 142}};
@@ -4202,7 +4377,7 @@ static int text_dia(int x, int y, const char *s, uint16_t c, int sc)
 static void draw_night(uint16_t *px, int strip)
 {
     int f = (int)((R.now - R.night_t) / 33u), lv;
-    const char *w = PSY ? "SHANTI" : SCH ? "GUTE NACHT" : TEK ? "DOBROU NOC" : STYLE ? "HYV\1\1 Y\2T\1" : "NOAPTE BUN\3";
+    const char *w = NEU ? "GOEDENACHT" : PSY ? "SHANTI" : SCH ? "GUTE NACHT" : TEK ? "DOBROU NOC" : STYLE ? "HYV\1\1 Y\2T\1" : "NOAPTE BUN\3";
     if (R.night == 1u && f < CRT_FRAMES) {
         draw_crt(px, strip, f);
         return;
@@ -4258,6 +4433,9 @@ void romi_draw(uint16_t *px, int strip)
         } else if (R.fade == 6u) {
             rect(0, 120 - 14 - 8, ROMI_W, 28 + 16, C_BG);
             draw_psy_name(4, 120 - 14, 3);
+        } else if (R.fade == 7u) {
+            rect(0, 120 - 14 - 8, ROMI_W, 28 + 16, C_BG);
+            draw_neu_name(3, 120 - 10, 99);
         }
         cv_alpha = 256u;
         return;
@@ -4282,6 +4460,8 @@ void romi_draw(uint16_t *px, int strip)
         draw_sch(f - CRT_FRAMES);
     else if (R.ufo == 5u)
         draw_psy(f - CRT_FRAMES);
+    else if (R.ufo == 6u)
+        draw_neu(f - CRT_FRAMES);
     else
         draw_flyin(f - CRT_FRAMES);
 }
@@ -4346,7 +4526,11 @@ static void draw_main(uint16_t *px, int strip)
     }
 
     /* header: the name, the pattern, the tempo, the transport */
-    if (PSY) {                          /* p5ydub, the 5 in terracotta */
+    if (NEU) {                          /* neur0funk, the 0 in its toxic green */
+        i = text(4, 5, "NEUR", C_FG, 2);
+        i = text(i, 5, "0", C_ACC, 2);
+        text(i, 5, "FUNK", C_FG, 2);
+    } else if (PSY) {                   /* p5ydub, the 5 in terracotta */
         i = text(4, 5, "P", C_FG, 2);
         i = text(i, 5, "5", C_ACC, 2);
         text(i, 5, "YDUB", C_FG, 2);
@@ -4884,12 +5068,12 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
     if (R.boot) {                       /* power-on: the style's own show, without the tube's collapse */
         R.boot = 0;
         if (ROMI_SUOMI || !STYLE) {
-            R.ufo = SUOMI ? 1u : TEK ? 3u : SCH ? 4u : PSY ? 5u : 2u;
+            R.ufo = SUOMI ? 1u : TEK ? 3u : SCH ? 4u : PSY ? 5u : NEU ? 6u : 2u;
             R.intro = 1;
             R.ufo_t = now_ms - (uint32_t)CRT_FRAMES * 33u;
             R.ufo_ms = now_ms;
             R.ufo_f = CRT_FRAMES;
-            R.jg_want = SUOMI ? 4u : TEK ? 6u : SCH ? 8u : PSY ? 10u : 0u;
+            R.jg_want = SUOMI ? 4u : TEK ? 6u : SCH ? 8u : PSY ? 10u : NEU ? 12u : 0u;
             R.dirty |= STRIP_ALL;
         }
     }
@@ -4901,8 +5085,8 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         if (ROMI_SUOMI) {               /* the other style, with its show: ro:MINImal and suom1saundi one to the other,
                                          * FRE3tek and schr4nz one to the other (schr4nz only from FRE3tek, suom1saundi
                                          * only from ro:MINImal) */
-            R.ufo = SCH ? 3u : TEK ? 4u : SUOMI || PSY ? 2u : 1u;
-            R.show_to = SCH ? 2u : TEK ? 3u : SUOMI || PSY ? 0u : 1u;   /* (psydub: GLO held goes home too) */
+            R.ufo = NEU ? 4u : SCH ? 3u : TEK ? 4u : SUOMI || PSY ? 2u : 1u;
+            R.show_to = NEU ? 3u : SCH ? 2u : TEK ? 3u : SUOMI || PSY ? 0u : 1u;   /* (neur0funk: back to schr4nz) */   /* (psydub: GLO held goes home too) */
             R.ufo_t = R.ufo_ms = now_ms;
             R.ufo_f = 0;
             R.jg_want = JG_OF(R.ufo);
@@ -4916,7 +5100,10 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         R.home_t = 0;
         R.home_held = 1;
         if (ROMI_SUOMI) {
-            if (TEKV) {                 /* FRE3tek or schr4nz: home to ro:MINImal */
+            if (SCH) {                  /* schr4nz: on into neur0funk */
+                R.show_to = 5;
+                R.ufo = 6;
+            } else if (TEKV) {          /* FRE3tek or neur0funk: home to ro:MINImal */
                 R.show_to = 0;
                 R.ufo = 2;
             } else if (PSY) {           /* psydub: back to suom1saundi, where it came from */

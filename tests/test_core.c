@@ -1663,6 +1663,56 @@ int main(int argc, char **argv)
         run(4.0, 0, &peak, &rms);
         printf("schr4nz: peak %.3f rms %.3f\n", peak, rms);
         CHECK(peak > 0.2 && peak < 1.01 && rms > 0.03, "schr4nz sound: peak %g rms %g", peak, rms);
+
+        /* neur0funk: HOME held 2 s in schr4nz: an oscilloscope, a sine beating into a reese, glitches, the name
+         * coming in letter by letter; drum & bass at 174, F minor: KICK REESE HAT SNARE STAB RISER; the two-step,
+         * the snare on two and four. GLO held: back to schr4nz */
+        held_b |= 1u << ROMI_B_HOME;
+        for (k = 0; k < 125; k++) frame(0);
+        held_b &= ~(1u << ROMI_B_HOME);
+        CHECK(romi_state(ROMI_Q_UFO) == 6, "HOME held in schr4nz: no neur0funk show (%d)", romi_state(ROMI_Q_UFO));
+        for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
+            frame(0);
+            if (f == 20 || f == 60 || f == 100 || f == 120 || f == 150) {
+                snprintf(path, sizeof path, "%s/screen-neu-%03d.ppm", out, f);
+                write_screen(path);
+            }
+        }
+        CHECK(romi_project()->style == 5 && romi_project()->bpm == 174 && romi_project()->scale == 0 &&
+              romi_project()->root == 29, "neur0funk: style %d bpm %d scale %d root %d", romi_project()->style,
+              romi_project()->bpm, romi_project()->scale, romi_project()->root);
+        for (k = 0; k < 40; k++) frame(0);
+        snprintf(path, sizeof path, "%s/screen-neu.ppm", out);
+        write_screen(path);
+        {
+            const romi_pattern_t *a = &romi_project()->pat[0];
+            int ks = 0, sn2 = 0, ree = 0, hats = 0;
+            for (i = 0; i < 16; i++) {
+                ks += (a->tr[ROMI_KICK].step[i].flags & ROMI_ST_ON) != 0;
+                ree += (a->tr[ROMI_SUB].step[i].flags & ROMI_ST_ON) != 0;
+                hats += (a->tr[ROMI_HAT].step[i].flags & ROMI_ST_ON) != 0;
+            }
+            sn2 = (a->tr[ROMI_PERC].step[4].flags & (ROMI_ST_ON | ROMI_ST_ACC)) == (ROMI_ST_ON | ROMI_ST_ACC) &&
+                  (a->tr[ROMI_PERC].step[12].flags & (ROMI_ST_ON | ROMI_ST_ACC)) == (ROMI_ST_ON | ROMI_ST_ACC);
+            CHECK((a->tr[ROMI_KICK].step[0].flags & ROMI_ST_ON) && ks >= 2 && ks <= 3 &&
+                  !(a->tr[ROMI_KICK].step[4].flags & ROMI_ST_ON) && !(a->tr[ROMI_KICK].step[12].flags & ROMI_ST_ON),
+                  "neur0funk: the kick not a two-step (%d kicks)", ks);
+            CHECK(sn2, "neur0funk: the snare not on two and four");
+            CHECK(ree >= 4 && hats >= 4, "neur0funk: reese %d hats %d", ree, hats);
+            CHECK(a->tr[ROMI_STAB].engine == ROMI_ENG_STAB && a->tr[ROMI_CLICK].engine == ROMI_ENG_NOISE &&
+                  a->tr[ROMI_CLICK].mute, "neur0funk engines: %d %d", a->tr[ROMI_STAB].engine, a->tr[ROMI_CLICK].engine);
+        }
+        tap_button(ROMI_B_PLAY);
+        tap_button(ROMI_B_PLAY);
+        run(4.0, 0, &peak, &rms);
+        printf("neur0funk: peak %.3f rms %.3f\n", peak, rms);
+        CHECK(peak > 0.2 && peak < 1.01 && rms > 0.03, "neur0funk sound: peak %g rms %g", peak, rms);
+        held_b |= 1u << ROMI_B_GLO;
+        for (k = 0; k < 125; k++) frame(0);
+        held_b &= ~(1u << ROMI_B_GLO);
+        CHECK(romi_state(ROMI_Q_UFO) == 4, "GLO held in neur0funk: back with schr4nz's show (%d)", romi_state(ROMI_Q_UFO));
+        for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) frame(0);
+        CHECK(romi_project()->style == 3, "back from neur0funk: style %d", romi_project()->style);
         held_b |= 1u << ROMI_B_GLO;
         for (k = 0; k < 125; k++) frame(0);
         held_b &= ~(1u << ROMI_B_GLO);

@@ -81,11 +81,12 @@ fast keine Melodie, alles Percussion, komprimiert und verzerrt. Man kommt **nur 
 halten**. Show: Röhre zieht sich zusammen, gelb-schwarze Warnstreifen fahren ein, eine Gasmaske taucht aus dem Dunkel
 auf und atmet im Takt (Gläser blitzen gelb, der Filter pufft), dann presst sich der Name herunter, die 4 in Gelb.
 Jingle: Atemzug durch die Maske, vier verzerrte Kicks, ein gecrushter Schlag. In schr4nz: GLO 2 s zurück zu FRE3tek,
-HOME 2 s heim zu ro:MINImal. Hintergrund Stahlgrau, Akzent Warngelb, Gute Nacht „GUTE NACHT“.
+HOME 2 s weiter zu neur0funk. Hintergrund Stahlgrau, Akzent Warngelb, Gute Nacht „GUTE NACHT“.
 
 Wege zwischen den Stilen: ro:MINImal ⇄ suom1saundi (GLO), ro:MINImal → FRE3tek (HOME), FRE3tek ⇄ schr4nz (GLO),
-FRE3tek und schr4nz → ro:MINImal (HOME), suom1saundi ⇄ p5ydub (HOME), p5ydub → ro:MINImal (GLO). suom1saundi lädt nur aus
-ro:MINImal und p5ydub, schr4nz nur aus FRE3tek, p5ydub nur aus suom1saundi.
+schr4nz → neur0funk (HOME), neur0funk → schr4nz (GLO), FRE3tek und neur0funk → ro:MINImal (HOME), suom1saundi ⇄ p5ydub
+(HOME), p5ydub → ro:MINImal (GLO). suom1saundi lädt nur aus ro:MINImal und p5ydub, schr4nz nur aus FRE3tek und
+neur0funk, p5ydub nur aus suom1saundi, neur0funk nur aus schr4nz.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -128,6 +129,29 @@ Start: Delay punktierte Achtel mit Feedback 78 %, Hall 92 (Dämpfung 48), Swing 
 **Bildschirmschoner in allen Stilen:** mit 30 % Chance pumpt statt des Namens das Maskottchen des Stils mit der Kick:
 bei p5ydub das Om, bei schr4nz die Gasmaske (die Gläser blitzen gelb), bei FRE3tek ein Lautsprecher, bei suom1saundi das
 UFO, bei ro:MINImal ein Lautsprecher-Konus.
+
+## Sechster Stil: neur0funk (in schr4nz HOME 2 s halten)
+
+**neur0funk** ist Neurofunk, der dunkle, technische Drum & Bass aus Techstep (Ed Rush & Optical, Noisia): 174 BPM
+(Drum & Bass liegt bei 170–176), gerade, F-Moll. Man kommt **nur aus schr4nz** hin: dort **HOME 2 s halten**. Show
+(Cyber/Labor): ein Oszilloskop auf Schwarz, ein Sinus, eine zweite Welle schwebt dazu, beide verbiegen sich zum Reese,
+Bildzeilen rutschen weg, Linien blitzen Magenta und Cyan, dann kommt der Name Buchstabe für Buchstabe in Farben
+zerlegt und rastet ein, die 0 giftgrün. Jingle: ein Reese steigt aus dem Nichts, stottert, dann Kick und Snare bei 174.
+In neur0funk: GLO 2 s zurück zu schr4nz, HOME 2 s heim zu ro:MINImal. Akzent Giftgrün, Gute Nacht „GOEDENACHT“.
+
+| Spur | Stimme | Regeln |
+|---|---|---|
+| KICK | TEK-KICK von memetek, straff (0,25 s, Drop in 33 ms) | Two-Step: 1 und das „und“ der 3 (sonst Neuro vor der 3, Schub vorn, Doppel auf der 3) |
+| REESE | neue Stimme (`tek_voices.inc`): zwei Sägezähne gegeneinander verstimmt (DETUNE), verzerrt (DIRT), Tiefpass und Notch, die sich im Achtel bewegen (MOVE, bei Akzent im Sechzehntel, bei jeder Note von vorn), nochmal verzerrt, unter 110 Hz leer; darunter ein sauberer Sinus eine Oktave tiefer als Sub; Duck 94 % von der Kick | eine von vier Phrasen (Stöße mit den Kicks, Oktav-Schnipser, lang rollend, stotternd) auf Grundton, kleiner Sexte, Quinte, kleiner Terz, Oktave |
+| HAT | 808-Hats von memetek | Offbeat-Achtel, Sechzehntel dahinter zur Hälfte, letzte Achtel manchmal offen |
+| SNARE | neue Stimme: Körper (Sinus fällt auf TONE, hochgestimmt), Rauschen durch Bandpass (SNAP, CRACK), tanh | 2 und 4 betont, leise Geister auf 8, 10, 12, 15, 16 |
+| STAB | Engine STAB, dunkle Moll-Akkorde | Regeln der Engine |
+| RISER | Engine NOISE als Riser über einen Takt, stumm | |
+
+Summe: memeteks Master mit milderem Drive und ohne Crusher (der Dreck steckt im Reese), Kompressor wie FRE3tek. Last im
+Simulator (schlimmster Fall) 2 254 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 2 922: die teuerste Kombination
+der Firmware. Handbuch im Labor-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/neur0funk.html
+(`manual/neur0funk.py`).
 
 ## Zwei Stile, zwei Firmwares: ro:MINImal und suom1saundi
 
@@ -355,6 +379,8 @@ einem RISC-Kern, Takte pro Instruktion, Cache-Misses beim Ausführen aus dem Fla
 | FRE3tek, schlimmster Fall, dazu GRAIN auf zwei Spuren | 2 598 | 51 / 70 / 95 % |
 | schr4nz, schlimmster Fall | 2 198 | 43 / 59 / 81 % |
 | schr4nz, schlimmster Fall, dazu GRAIN auf zwei Spuren | ~2 730 | 54 / 74 / 100 % |
+| neur0funk, schlimmster Fall | 2 254 | 44 / 61 / 83 % |
+| neur0funk, schlimmster Fall, dazu GRAIN auf zwei Spuren | 2 922 | 57 / 79 / 107 % |
 
 SLICE: GATE kostet fast nichts, STUTTER wenig, GRAIN etwa 170 Instruktionen pro Sample und Spur. Deshalb höchstens
 zwei Spuren mit GRAIN, und GRAIN ist nach suom1saundi das Erste, was rausfliegt, wenn es am Gerät eng wird.

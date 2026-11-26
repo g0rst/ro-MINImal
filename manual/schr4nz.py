@@ -99,9 +99,11 @@ sec("Rein und raus", "In and out",
               "The tube collapses, the music smacks out. Warning stripes slide in, a gas mask comes up out of the dark and "
               "breathes in time: the lenses flash yellow, the filter puffs. Then the name presses down, its 4 yellow."),
             L("Neuer Groove in schr4nz. Die Musik startet mit dem Überblenden.", "A new groove in schr4nz. The music starts with the fade."),
-            L("<b>GLO</b> 2 Sekunden halten: zurück zu FRE3tek. <b>HOME</b> 2 Sekunden: heim zu ro:MINImal. Jeder Druck "
+            L("<b>GLO</b> 2 Sekunden halten: zurück zu FRE3tek. <b>HOME</b> 2 Sekunden: weiter zu neur0funk (Neurofunk, "
+              "eigenes Handbuch). Jeder Druck "
               "überspringt die Show.",
-              "Hold <b>GLO</b> 2 seconds: back to FRE3tek. Hold <b>HOME</b> 2 seconds: home to ro:MINImal. Any touch skips "
+              "Hold <b>GLO</b> 2 seconds: back to FRE3tek. Hold <b>HOME</b> 2 seconds: on to neur0funk (neurofunk, a "
+              "manual of its own). Any touch skips "
               "the show.")]))
 
 sec("Warnung", "Warning",

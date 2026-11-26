@@ -156,7 +156,7 @@ static void su_trig(int t, int note, float vel, int acc, int slide, const uint8_
     const romi_track_t *tr = &PAT->tr[t];
     uint8_t s[8];
     int i;
-    if (TEKV && t < ROMI_PERC) {        /* FRE3tek, schr4nz: memetek's kick, bass and hats (tek_voices.inc) */
+    if (TEKV && (t < ROMI_PERC || (NEU && t == ROMI_PERC))) {   /* (neur0funk: its snare too) */        /* FRE3tek, schr4nz: memetek's kick, bass and hats (tek_voices.inc) */
         tk_trig(t, note, vel, acc, slide, p, q, root, tr->glide);
         return;
     }
