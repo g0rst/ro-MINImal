@@ -122,7 +122,7 @@ CONTROLS = [
     ("FX", L("FX · SIDECHAIN · SLICE · SLICE LFO; pito: efektit alkuun", "FX · SIDECHAIN · SLICE · SLICE LFO; halten: Effekte auf Start",
              "FX · SIDECHAIN · SLICE · SLICE LFO; 'uch: bI'reS")),
     ("GLO", L("GLOBAL; uudelleen GLOBAL 2", "GLOBAL; nochmal GLOBAL 2", "GLOBAL; latlh: GLOBAL 2")),
-    ("SEQ", L("askeleet; EUCLID, LINK, TIMING", "Steps; EUCLID, LINK, TIMING", "mIwmey; EUCLID, LINK, TIMING")),
+    ("SEQ", L("askeleet; EUCLID, LINK, TIMING, PATTERN", "Steps; EUCLID, LINK, TIMING, PATTERN", "mIwmey; EUCLID, LINK, TIMING, PATTERN")),
     ("SEL", L("napautus: mykistä; pito: soolo; pito + valkoinen 1–4: beat repeat", "tippen: stumm; halten: Solo; halten + weiß 1–4: Beat Repeat",
               "yuv: tam; 'uch: wa'neH; 'uch + chIS 1 – 4: beat repeat")),
     ("ARP", L("napautus: mutaatio; pito: FILL", "tippen: Mutation; halten: FILL", "yuv: choH; 'uch: FILL")),
@@ -304,7 +304,21 @@ sec("Euclid, linkit, ajoitus", "Euclid, Links, Timing", "euclid, muv, poH",
               "<b>SEQ</b> cha'logh: LINK. WITH, GAPS, AFTER. FOLLOW, ACCENT."),
             L("<b>SEQ</b> kolmesti: TIMING. Yksittäinen isku tai koko raita aikaisemmin tai myöhemmin, puoli kuudestoistaosaa.",
               "<b>SEQ</b> dreimal: TIMING. Ein Schlag oder die ganze Spur früher oder später, bis eine halbe Sechzehntel.",
-              "<b>SEQ</b> wejlogh: TIMING.")]))
+              "<b>SEQ</b> wejlogh: TIMING."),
+            L("TIMING, nuppi 4: FILL, mitä tahti soittaa ennen kuin kuvio vaihtuu: OFF, GENRE (tyylin oma), ROLL "
+              "(virvelirumpu tai klappi kiihtyy), PAUSE (potku pois viimeiseltä iskulta), SWEEP (ylipäästö nousee), ECHO "
+              "(kaikki kaikuun).",
+              "TIMING, Regler 4: FILL, was der Takt spielt, bevor das Pattern wechselt: OFF, GENRE (das des Stils), ROLL "
+              "(Snare oder Clap rollt), PAUSE (Kick auf dem letzten Schlag aus), SWEEP (ein Hochpass steigt), ECHO (alles "
+              "ins Delay).",
+              "TIMING, loS: FILL. OFF, GENRE, ROLL, PAUSE, SWEEP, ECHO."),
+            L("<b>SEQ</b> neljästi: PATTERN, kuvion omat: LENGTH (1–16 askelta), SWING (GLOBAL tai 50–75 %), TRANSP "
+              "(±12 puolisävelaskelta, ei potkua eikä hattua), DENSITY (64 kuten kirjoitettu; vähemmän jättää hiljaisia "
+              "iskuja pois, enemmän lisää haamuja).",
+              "<b>SEQ</b> viermal: PATTERN, die eigenen des Patterns: LENGTH (1–16 Steps), SWING (GLOBAL oder 50–75 %), "
+              "TRANSP (±12 Halbtöne, nicht Kick und Hat), DENSITY (64 wie geschrieben; weniger lässt leise Schläge weg, "
+              "mehr setzt Geister dazu).",
+              "<b>SEQ</b> loSlogh: PATTERN. LENGTH, SWING, TRANSP, DENSITY.")]))
 
 sec("Sidechain: pumppu", "Sidechain: die Pumpe", "SIDECHAIN: pum",
     ("p", L("<b>FX</b> kahdesti. Lähde on POTKU. Jokainen isku painaa muut raidat alas, delay ja kaiku mukana. AMOUNT raidalle: BASSO "

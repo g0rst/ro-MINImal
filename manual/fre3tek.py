@@ -126,7 +126,9 @@ sec("Die Regeln", "The rules",
               "Hats dünnen aus oder bekommen Geister. Nichts wird geschrieben; WORK PROD spielt alles wie geschrieben.",
               "<b>Play variations</b>: at each change of pattern and every four bars each track throws at 30–50 %: the acid jumps "
               "octaves and moves its accents, the toms roll into the next phrase, the kick drops the last beat, the hats thin out or "
-              "get ghosts. Nothing is written; WORK PROD plays everything as written.")]))
+              "get ghosts. Nothing is written; WORK PROD plays everything as written."),
+            L("Dazu verdoppeln Hats und Toms ab und zu einen Schlag (RATCH), die Acid geht eine Stufe hoch oder runter (STEP). <b>Fill</b> (GENRE) vor einem Patternwechsel: Toms rollen, die Kick schweigt auf dem letzten Schlag, ein Hochpass steigt. <b>B</b> bekommt Sechzehntel-Hats, <b>C</b> Toms und mehr Echo, <b>D</b> wird heller, die Acid springt hoch. PATTERN (SEQ viermal): LENGTH, SWING, TRANSP, DENSITY je Pattern.",
+              "Also the hats and toms now and then double a hit (RATCH), the acid moves a step up or down (STEP). <b>Fill</b> (GENRE) before a change of pattern: the toms roll, the kick is silent on the last beat, a high-pass rises. <b>B</b> gets sixteenth hats, <b>C</b> toms and more echo, <b>D</b> gets brighter, the acid jumps up. PATTERN (SEQ four times): LENGTH, SWING, TRANSP, DENSITY per pattern.")]))
 
 sec("Live spielen", "Playing live",
     ("p", L("<b>SHOUT</b>: die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese; "

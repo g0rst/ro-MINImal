@@ -182,7 +182,10 @@ static struct {
     uint8_t aside_ok;                   /* bit k: aside[k] holds a HARD pattern */
     volatile uint8_t kick_roll;         /* C paused its kick before the bar: the main loop throws for a new kick */
     uint8_t kick_rolled;                /* thrown once in this visit of C */
-    uint8_t pv[ROMI_TRACKS], pv_rot[ROMI_TRACKS], pv_pat;   /* the play variations of this phrase (pv_roll) */
+    uint16_t pv[ROMI_TRACKS];           /* the play variations of this phrase (pv_roll) */
+    uint8_t pv_rot[ROMI_TRACKS], pv_pat;
+    uint8_t brk;                        /* this bar's FILL (the bar before a pattern is left): FL_* */
+    float brk_sw, brk_swa;              /* its SWEEP: where in the bar (0..1), and smoothed */
     int8_t pv_note[ROMI_TRACKS];        /* each track's last note: what a ghost or a fill plays */
     uint8_t slide_now;                  /* the note being triggered slides (sub, stab: its step's SLIDE) */
     uint8_t hacc[ROMI_TRACKS];          /* this step: the track's hit was accented (for the tracks it accents) */
@@ -294,6 +297,7 @@ static int note_degree(int note, int *deg)   /* the scale degree of a note (semi
 static const float PERC_RATIO[8] = {1.0f, 1.41f, 1.73f, 2.0f, 2.76f, 3.5f, 4.07f, 5.33f};
 
 #define PAT (&R.prj.pat[R.prj.cur_pat])   /* the pattern playing */
+#define PP (&R.prj.pp[R.prj.cur_pat & 3u])   /* its own properties (PATTERN page) */
 #if ROMI_SUOMI
 #define STYLE (R.prj.style)                 /* 0 ro:MINImal, 1 suom1saundi, 2 FRE3tek, 3 schr4nz, 4 psydub, 5 neur0funk */
 #else
@@ -487,7 +491,8 @@ static void bus_update(int t)
     lev *= lev;
     b->gl = lev * (l > 1.0f ? 1.0f : l);
     b->gr = lev * (r > 1.0f ? 1.0f : r);
-    b->sd = lev * lim127((float)tr->dly + lfo_offset(t, 6)) * (1.0f / 127.0f);
+    b->sd = lev * lim127((float)tr->dly + lfo_offset(t, 6) + (R.brk & 8u && t != ROMI_KICK && t != ROMI_SUB ? 48.0f : 0.0f)) *
+            (1.0f / 127.0f);            /* (FILL ECHO: everything but the low end into the echo) */
     b->sr = lev * lim127((float)tr->rev + lfo_offset(t, 7)) * (1.0f / 127.0f);
 }
 
@@ -833,39 +838,43 @@ static int cond_ok(int t, uint32_t c, uint32_t g)
  *   FILL   in the phrase's last bar, extra hits on 13..16 at 50 % (into the next phrase: kicks, toms, claps)
  *   DROP   in the phrase's last bar, the last beat left out (a break before the one)
  *   OCT    a note an octave up (a bass: down from above) at 35 % (bass, acid, stab, 8-bit)
- *   ACC    accents thrown anew at 30 % (the push moves: acid, hats, rumble) */
-enum { PV_ROT = 1, PV_THIN = 2, PV_GHOST = 4, PV_FILL = 8, PV_DROP = 16, PV_OCT = 32, PV_ACC = 64 };
-static const uint8_t PV_P[NGENRE][ROMI_TRACKS][7] = {
-    /*      ROT THIN GHOST FILL DROP OCT ACC */
+ *   ACC    accents thrown anew at 30 % (the push moves: acid, hats, rumble)
+ *   RATCH  a hit doubled within its step at 25 % (hats, snares, claps, clicks: the roll in passing)
+ *   STEP   a tone a step of the scale up or down at 25 % (bass lines, chords, melodies: the line answers itself)
+ * Each throw at the table's chance and a quarter more (25 % of 40 is 50). */
+enum { PV_ROT = 1, PV_THIN = 2, PV_GHOST = 4, PV_FILL = 8, PV_DROP = 16, PV_OCT = 32, PV_ACC = 64, PV_RATCH = 128,
+       PV_STEP = 256 };
+static const uint8_t PV_P[NGENRE][ROMI_TRACKS][9] = {
+    /*      ROT THIN GHOST FILL DROP OCT ACC RATCH STEP */
     {   /* ro:MINImal: minimal and microhouse: things move against the grid, the bass hops, the kick rests */
-        { 0,  0,  0,  0, 30,  0,  0}, { 0,  0,  0,  0,  0, 35,  0}, { 0, 30, 40,  0,  0,  0,  0},
-        {45,  0,  0,  0,  0,  0, 35}, {40, 35,  0,  0,  0, 30,  0}, {45,  0, 30,  0,  0,  0,  0},
+        { 0,  0,  0,  0, 30,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 35,  0,  0, 30}, { 0, 30, 40,  0,  0,  0,  0, 25,  0},
+        {45,  0,  0,  0,  0,  0, 35, 20, 20}, {40, 35,  0,  0,  0, 30,  0,  0, 30}, {45,  0, 30,  0,  0,  0,  0, 30,  0},
     }, {/* suom1saundi: the rolling bass jumps octaves, fills into the phrase, the melody hops */
-        { 0,  0,  0, 30, 30,  0,  0}, { 0,  0,  0,  0,  0, 40,  0}, { 0,  0, 35,  0,  0,  0, 40},
-        {40,  0,  0, 35,  0,  0,  0}, {30,  0,  0,  0,  0, 40,  0}, {40,  0,  0,  0,  0,  0,  0},
+        { 0,  0,  0, 30, 30,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 40,  0,  0, 35}, { 0,  0, 35,  0,  0,  0, 40, 25,  0},
+        {40,  0,  0, 35,  0,  0,  0,  0, 30}, {30,  0,  0,  0,  0, 40,  0,  0, 35}, {40,  0,  0,  0,  0,  0,  0, 20,  0},
     }, {/* FRE3tek: acid with octaves and moving accents, tom fills, the kick breaks */
-        { 0,  0,  0, 30, 30,  0,  0}, { 0,  0,  0,  0,  0, 45, 40}, { 0, 30, 35,  0,  0,  0,  0},
-        {40,  0,  0, 40,  0,  0,  0}, { 0, 40,  0,  0,  0, 35,  0}, {30,  0,  0,  0,  0,  0,  0},
+        { 0,  0,  0, 30, 30,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 45, 40,  0, 30}, { 0, 30, 35,  0,  0,  0,  0, 30,  0},
+        {40,  0,  0, 40,  0,  0,  0, 30,  0}, { 0, 40,  0,  0,  0, 35,  0,  0, 30}, {30,  0,  0,  0,  0,  0,  0, 25,  0},
     }, {/* schr4nz: the loop turns against the four, the rumble gallops, the clap rolls in */
-        { 0,  0,  0, 30, 35,  0,  0}, { 0, 40,  0,  0,  0,  0, 35}, { 0, 35,  0,  0,  0,  0, 40},
-        {50,  0,  0, 40,  0,  0,  0}, { 0,  0, 30, 35,  0,  0,  0}, { 0,  0,  0,  0,  0, 40,  0},
+        { 0,  0,  0, 30, 35,  0,  0,  0,  0}, { 0, 40,  0,  0,  0,  0, 35,  0, 25}, { 0, 35,  0,  0,  0,  0, 40, 35,  0},
+        {50,  0,  0, 40,  0,  0,  0, 30,  0}, { 0,  0, 30, 35,  0,  0,  0, 30,  0}, { 0,  0,  0,  0,  0, 40,  0,  0, 30},
     }, {/* psydub: space: the kick drops out, stabs thin, the percussion drifts, the bass hops */
-        { 0,  0,  0,  0, 40,  0,  0}, { 0,  0,  0,  0,  0, 35,  0}, { 0, 40,  0,  0,  0,  0, 30},
-        {40, 30,  0,  0,  0,  0,  0}, { 0, 45,  0,  0,  0, 30,  0}, {35, 40,  0,  0,  0,  0,  0},
+        { 0,  0,  0,  0, 40,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 35,  0,  0, 30}, { 0, 40,  0,  0,  0,  0, 30, 20,  0},
+        {40, 30,  0,  0,  0,  0,  0, 25,  0}, { 0, 45,  0,  0,  0, 30,  0,  0, 35}, {35, 40,  0,  0,  0,  0,  0, 30,  0},
     }, {/* neur0funk: the snare rolls in and ghosts, the reese jumps and pushes, the kick drops before the one */
-        { 0,  0,  0, 30, 35,  0,  0}, { 0,  0,  0,  0,  0, 40, 35}, { 0, 30, 40,  0,  0,  0,  0},
-        { 0,  0, 45, 40,  0,  0,  0}, {30, 40,  0,  0,  0,  0,  0}, {30,  0,  0,  0,  0,  0,  0},
+        { 0,  0,  0, 30, 35,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 40, 35,  0, 35}, { 0, 30, 40,  0,  0,  0,  0, 35,  0},
+        { 0,  0, 45, 40,  0,  0,  0, 40,  0}, {30, 40,  0,  0,  0,  0,  0,  0, 30}, {30,  0,  0,  0,  0,  0,  0,  0,  0},
     }, {/* (fr3i: none of its own) */
         {0}, {0}, {0}, {0}, {0}, {0},
     }, {/* dubt3ch: the chord's echo moves, the hats thin and thicken, the rim wanders, the kick stays */
-        { 0,  0,  0,  0, 20,  0,  0}, { 0,  0,  0,  0,  0, 30,  0}, { 0, 40, 35,  0,  0,  0,  0},
-        {45,  0, 30,  0,  0,  0,  0}, {40, 30,  0,  0,  0,  0,  0}, { 0, 40,  0,  0,  0,  0,  0},
+        { 0,  0,  0,  0, 20,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 30,  0,  0, 25}, { 0, 40, 35,  0,  0,  0,  0, 25,  0},
+        {45,  0, 30,  0,  0,  0,  0, 30,  0}, {40, 30,  0,  0,  0,  0,  0,  0, 25}, { 0, 40,  0,  0,  0,  0,  0,  0,  0},
     }, {/* el3ctro: the 808 breaks, the bass jumps octaves, the bell turns, the robot speaks now and then */
-        { 0,  0,  0, 35, 30,  0,  0}, { 0,  0,  0,  0,  0, 45, 35}, { 0, 30,  0,  0,  0,  0, 40},
-        {45,  0,  0,  0,  0,  0, 30}, { 0,  0, 30, 35,  0,  0,  0}, {40, 40,  0,  0,  0,  0,  0},
+        { 0,  0,  0, 35, 30,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 45, 35,  0, 35}, { 0, 30,  0,  0,  0,  0, 40, 30,  0},
+        {45,  0,  0,  0,  0,  0, 30,  0, 25}, { 0,  0, 30, 35,  0,  0,  0, 30,  0}, {40, 40,  0,  0,  0,  0,  0,  0, 30},
     }, {/* 2st3p: the kick skips, the bass hops, the snare ghosts, the organ moves, the vocal chops */
-        { 0,  0,  0,  0, 35,  0,  0}, { 0,  0,  0,  0,  0, 40, 30}, { 0, 30, 40,  0,  0,  0,  0},
-        { 0,  0, 40, 30,  0,  0,  0}, {40, 30,  0,  0,  0,  0,  0}, {45,  0,  0,  0,  0,  0,  0},
+        { 0,  0,  0,  0, 35,  0,  0,  0,  0}, { 0,  0,  0,  0,  0, 40, 30,  0, 35}, { 0, 30, 40,  0,  0,  0,  0, 35,  0},
+        { 0,  0, 40, 30,  0,  0,  0, 30,  0}, {40, 30,  0,  0,  0,  0,  0,  0, 30}, {45,  0,  0,  0,  0,  0,  0, 30, 30},
     },
 };
 
@@ -880,22 +889,67 @@ static void pv_roll(void)
             ;
         if (k == ROMI_STEPS)
             continue;                   /* an empty track stays empty: no ghosts, no fills out of nothing */
-        for (k = 0; k < 7; k++)
-            if (xs32(&R.rng) % 100u < PV_P[GS(t)][t][k])
-                R.pv[t] |= (uint8_t)(1u << k);
+        for (k = 0; k < 9; k++)
+            if (xs32(&R.rng) % 100u < PV_P[GS(t)][t][k] * 5u / 4u)
+                R.pv[t] |= (uint16_t)(1u << k);
         R.pv_rot[t] = (uint8_t)(1u + xs32(&R.rng) % 3u);
     }
 }
+
+/* FILL: what the bar before a pattern is left plays (TIMING's FILL, the pattern's: GENRE, or one of them) */
+enum { FL_ROLL = 1, FL_PAUSE = 2, FL_SWEEP = 4, FL_ECHO = 8 };
+/* each genre's: ro:MINImal the kick rests and the room opens; suom1saundi rolls and sweeps; FRE3tek and schr4nz roll
+ * into a silent kick; psydub and dubt3ch throw everything into the echo; neur0funk the snare roll; el3ctro the clap
+ * rolls under a rising sweep; 2st3p the snare rolls, the kick stops */
+static const uint8_t FL_GENRE[NGENRE] = {FL_PAUSE | FL_SWEEP, FL_ROLL | FL_SWEEP, FL_ROLL | FL_PAUSE | FL_SWEEP,
+                                         FL_ROLL | FL_PAUSE, FL_ECHO | FL_PAUSE, FL_ROLL | FL_PAUSE, FL_ROLL | FL_SWEEP,
+                                         FL_ECHO | FL_SWEEP, FL_ROLL | FL_SWEEP, FL_ROLL | FL_PAUSE};
+static const uint8_t FL_ONE[ROMI_FILLS] = {0, 0, FL_ROLL, FL_PAUSE, FL_SWEEP, FL_ECHO};
+/* the track that rolls: the snare, the clap, else the percussion */
+static const uint8_t FL_TRACK[NGENRE] = {ROMI_PERC, ROMI_PERC, ROMI_PERC, ROMI_STAB, ROMI_PERC, ROMI_PERC, ROMI_PERC,
+                                         ROMI_PERC, ROMI_STAB, ROMI_PERC};
+static int fill_genre(void) { return GS(ROMI_KICK); }
+static int track_used(const romi_track_t *tr)
+{
+    uint32_t i;
+    for (i = 0; i < ROMI_STEPS; i++)
+        if (tr->step[i].flags & ROMI_ST_ON)
+            return 1;
+    return 0;
+}
+static int scale_step(int note, int dir);
 
 static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int acc_add)
 {
     const romi_track_t *tr = &PAT->tr[t];
     uint32_t len = tr->len ? tr->len : 1u, m = R.pv[t], last = (g & 63u) >= 48u, b = pos & 15u, ghost = 0;
     uint32_t sp = m & PV_ROT ? (pos + len - R.pv_rot[t] % len) % len : pos;   /* the step read (ROT: earlier) */
+    uint32_t gb = g & 15u, dens = PP->dens;   /* (the bar's step, for FILL) */
     romi_step_t st = tr->step[sp];
-    float drift = (float)R.prj.drift * (1.0f / 127.0f), d;
+    float drift = (float)R.prj.drift * (1.0f / 127.0f), d, vs = 1.0f;
     int k;
-    if (m && !(st.flags & ROMI_ST_ON)) {   /* an empty step: a ghost or a fill? */
+    if ((R.brk & FL_PAUSE) && t == ROMI_KICK && gb >= 12u)
+        return 0;                       /* FILL PAUSE: the kick out for the last beat */
+    if ((R.brk & FL_ROLL) && t == (int)FL_TRACK[fill_genre()] && gb >= 8u && (gb >= 12u || !(gb & 1u)) &&
+        track_used(tr)) {               /* FILL ROLL: eighths, then sixteenths, rising, the last one doubled */
+        if (!(st.flags & ROMI_ST_ON))
+            st.note = R.pv_note[t];
+        st.flags = (uint8_t)(ROMI_ST_ON | (gb >= 14u ? ROMI_ST_ACC : 0u) | (gb == 15u ? 1u : 0u));
+        st.cond = 0;
+        st.chance = 0;
+        vs = 0.55f + 0.45f * (float)(gb - 8u) * (1.0f / 7.0f);
+        ghost = 3;
+    }
+    if (!ghost && !(st.flags & ROMI_ST_ON) && dens > 64u && (pos & 1u) &&
+        (t == ROMI_HAT || t == ROMI_PERC || t == ROMI_CLICK) && xs32(&R.rng) % 100u < (dens - 64u) * 40u / 63u &&
+        track_used(tr)) {               /* DENSITY up: ghosts on empty off-beat sixteenths */
+        ghost = 1;
+        st.flags = ROMI_ST_ON;
+        st.note = R.pv_note[t];
+        st.cond = 0;
+        st.chance = 0;
+    }
+    if (m && !ghost && !(st.flags & ROMI_ST_ON)) {   /* an empty step: a ghost or a fill? */
         if ((m & PV_GHOST) && (pos & 1u) && xs32(&R.rng) % 100u < 30u)
             ghost = 1;                  /* (quiet) */
         else if ((m & PV_FILL) && last && b >= 12u && xs32(&R.rng) % 100u < 50u)
@@ -909,6 +963,9 @@ static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int 
     }
     if (!(st.flags & ROMI_ST_ON))
         return 0;
+    if (dens < 64u && !ghost && !(st.flags & ROMI_ST_ACC) && !(t == ROMI_KICK && !(pos & 3u)) &&
+        xs32(&R.rng) % 64u < 64u - dens)
+        return 0;                       /* DENSITY down: quiet hits left out (the kick's quarters stay) */
     if (m && !ghost) {
         if ((m & PV_DROP) && last && b >= 12u)
             return 0;                   /* the break before the one */
@@ -918,6 +975,10 @@ static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int 
             st.note = (int8_t)(st.note >= 12 ? st.note - 12 : st.note + 12);
         if ((m & PV_ACC) && xs32(&R.rng) % 100u < 30u)
             st.flags ^= ROMI_ST_ACC;
+        if ((m & PV_RATCH) && !(st.flags & 3u) && xs32(&R.rng) % 100u < 25u)
+            st.flags |= 1u;
+        if ((m & PV_STEP) && xs32(&R.rng) % 100u < 25u)
+            st.note = (int8_t)scale_step(st.note, xs32(&R.rng) & 1u ? 1 : -1);
     }
     if (!ghost)
         R.pv_note[t] = st.note;
@@ -936,10 +997,14 @@ static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int 
         int n = st.note + harmony(tr->follow - 1, g);
         R.pend[t][k].note = (int8_t)(n < -48 ? -48 : n > 48 ? 48 : n);
     }
+    if (PP->transp != 12u && t != ROMI_KICK && t != ROMI_HAT) {   /* TRANSP: the tones, not the kick, not the hat */
+        int n = R.pend[t][k].note + (int)PP->transp - 12;
+        R.pend[t][k].note = (int8_t)(n < -48 ? -48 : n > 48 ? 48 : n);
+    }
     R.pend[t][k].si = (uint8_t)sp;
     R.pend[t][k].acc = (st.flags & ROMI_ST_ACC) != 0 || acc_add;   /* (an accent source's accent too) */
     R.last_acc[t] = R.pend[t][k].acc;
-    R.pend[t][k].vel = (R.pend[t][k].acc ? 1.0f : ghost == 1u ? 0.4f : 0.62f) * (1.0f + brand(&R.rng) * drift * 0.2f);
+    R.pend[t][k].vel = (R.pend[t][k].acc ? 1.0f : ghost == 1u ? 0.4f : 0.62f) * (1.0f + brand(&R.rng) * drift * 0.2f) * vs;
     d = base + (float)eff_shift(tr, pos) * step_samples() * (1.0f / 16.0f);
     if (t != ROMI_KICK)                 /* the kick is the grid; the rest may come up to 4 ms late with the drift */
         d += frand(&R.rng) * drift * 0.004f * (float)ROMI_SR;
@@ -951,9 +1016,19 @@ static int schedule(int t, uint32_t pos, float base, float dur, uint32_t g, int 
     return 1;
 }
 
+/* where a track of len steps is at global step g: the pattern's LENGTH under 16 starts every track again after it */
+static uint32_t tpos(uint32_t g, uint32_t len)
+{
+    uint32_t pl = PP->len;
+    if (!len)
+        len = 1u;
+    return (pl && pl < 16u ? g % pl : g) % len;
+}
+
 static void seq_step(void)
 {
-    float sw = (float)R.prj.swing * 0.01f, s = step_samples();
+    float sw = (float)(PP->swing >= 50u ? PP->swing : R.prj.swing) * 0.01f, s = step_samples();   /* (the pattern's
+                                         * own SWING, or the project's) */
     float d_long = s * 2.0f * sw, d_short = s * 2.0f * (1.0f - sw);   /* swing: each pair of 16ths long, short */
     float dur = (R.gstep & 1u) ? d_short : d_long, next = (R.gstep & 1u) ? d_long : d_short;
     uint32_t done = 0;
@@ -980,6 +1055,14 @@ static void seq_step(void)
         pv_roll();
         R.pv_pat = R.prj.cur_pat;
     }
+    {   /* FILL: in the bar before the pattern is left (a chain's or PLAY's turn, or one chosen to come) */
+        uint32_t f = PP->fill % ROMI_FILLS, leave = R.pending_pat != 0xFFu ? R.pending_pat != R.prj.cur_pat
+                                                   : (R.prj.chain || R.prj.order) && (R.gstep & 63u) >= 48u;
+        R.brk = (uint8_t)(leave && R.gstep >= 16u && !R.prj.work ? (f == 1u ? FL_GENRE[fill_genre()] : FL_ONE[f]) : 0u);
+        if ((R.gstep & 15u) < 8u)
+            R.brk &= (uint8_t)~FL_ECHO;  /* (the echo thrown in the bar's second half only) */
+        R.brk_sw = R.brk & FL_SWEEP ? (float)((R.gstep & 15u) + 1u) * (1.0f / 16.0f) : 0.0f;
+    }
     if (R.prj.cur_pat != 2u) {
         R.kick_rolled = 0;
     } else if ((R.gstep & 15u) == 12u && !R.kick_rolled) {   /* C: the kick pauses on 13..16? */
@@ -996,7 +1079,7 @@ static void seq_step(void)
         int k;
         R.hit_prev[t] = R.hit[t];
         R.hit[t] = 0;
-        R.pos[t] = (uint8_t)(R.gstep % (PAT->tr[t].len ? PAT->tr[t].len : 1u));
+        R.pos[t] = (uint8_t)tpos(R.gstep, PAT->tr[t].len);
         for (k = 0; k < 2; k++) {       /* the drift: a slow random walk, pulled back to the middle */
             float d = R.drift[t][k] * 0.985f + brand(&R.rng) * 0.11f;
             R.drift[t][k] = d < -1.0f ? -1.0f : d > 1.0f ? 1.0f : d;
@@ -1006,7 +1089,7 @@ static void seq_step(void)
     for (pass = 0; pass < ROMI_TRACKS; pass++)
         for (t = 0; t < ROMI_TRACKS; t++) {
             const romi_track_t *tr = &PAT->tr[t];
-            uint32_t len = tr->len ? tr->len : 1u, pos = R.gstep % len, npos = (R.gstep + 1u) % len;
+            uint32_t pos = tpos(R.gstep, tr->len), npos = tpos(R.gstep + 1u, tr->len);
             int src = tr->dep_src && tr->dep_src - 1 != t ? tr->dep_src - 1 : -1, open = 1;
             int asrc = tr->acc_src && tr->acc_src - 1 != t ? tr->acc_src - 1 : -1, aadd = 0;
             if (done >> t & 1u)
@@ -1343,6 +1426,14 @@ static void master_block(float slen, uint32_t nfr, float *mf, float *mq, int *mo
             *mf = 0.95f;
         *mq = 1.2f - R.sw_a * 0.9f;
         *mode = 1;
+        return;
+    }
+    R.brk_swa += (R.brk_sw - R.brk_swa) * (R.brk_sw > R.brk_swa ? 0.05f : 0.3f);
+    if (R.brk_swa > 0.01f) {            /* FILL SWEEP: a high-pass rising over the bar to about 2.5 kHz, resonant */
+        float fc = 20.0f * fexp2(R.brk_swa * 7.0f);
+        *mf = 2.0f * fsin(fc * 0.5f * INV_SR);
+        *mq = 0.7f;
+        *mode = 2;
         return;
     }
     if (R.prj.filter < 62 || R.prj.filter > 66) {
@@ -2884,6 +2975,126 @@ static void to_key(romi_pattern_t *d)
     }
 }                                       /* (the kick stays A's: it changes only after C's pause, kick_change) */
 
+/* B, C and D by each genre's own rules too, after the common ones (vary, rolls, to_key), track by track by the
+ * genre each plays (fr3i: its own per track):
+ *   HALF    the kick on 1 and 3 only (half time); neur0funk: the snare to the 3
+ *   HAT16   the hats on every sixteenth, the new ones quiet and at a chance
+ *   OPEN    the hats' off-beats accented (open)
+ *   GHOST   ghost notes before two and four (the snare, the percussion)
+ *   SHIFT   the chords, stabs and melodies moved two sixteenths on
+ *   DUB     the echo sends up (stabs, percussion, clicks)
+ *   DARK    the stab, the bass and the clicks darker; BRIGHT the hats and the stabs brighter
+ *   SPARSE  every second hit of the percussion and the clicks out
+ *   KSYNC   a syncopated kick on the "and" of 3 (at 75 %)
+ *   TOMS    the percussion rising on the last beat
+ *   BASSUP  the bass's last hit an octave up, sliding */
+enum { G_HALF = 1, G_HAT16 = 2, G_OPEN = 4, G_GHOST = 8, G_SHIFT = 16, G_DUB = 32, G_DARK = 64, G_BRIGHT = 128,
+       G_SPARSE = 256, G_KSYNC = 512, G_TOMS = 1024, G_BASSUP = 2048 };
+static const uint16_t GVAR[NGENRE][3] = {
+    /*  B                     C                      D */
+    {G_SHIFT,              G_SPARSE | G_DUB,      G_OPEN | G_BRIGHT},     /* ro:MINImal: moved, spaced, opened */
+    {G_BASSUP | G_HAT16,   G_TOMS,                G_OPEN | G_BRIGHT},     /* suom1saundi: rolling, the toms, lifted */
+    {G_HAT16,              G_TOMS | G_DUB,        G_BRIGHT | G_BASSUP},   /* FRE3tek: driving, tribal, the acid up */
+    {G_HAT16 | G_GHOST,    G_TOMS,                G_OPEN | G_BRIGHT},     /* schr4nz: rumbling, the metal, open */
+    {G_DARK | G_DUB,       G_SPARSE | G_SHIFT,    G_HALF | G_DUB},        /* psydub: darker, emptier, half time */
+    {G_GHOST | G_KSYNC,    G_HAT16 | G_BASSUP,    G_HALF | G_DARK},       /* neur0funk: ghosts, the roller, half time */
+    {G_SHIFT,              G_GHOST,               G_BRIGHT},              /* (fr3i's tracks 5 and 6) */
+    {G_DARK | G_SHIFT,     G_DUB | G_SPARSE,      G_HAT16 | G_BRIGHT},    /* dubt3ch: deeper, drowned, the shaker */
+    {G_KSYNC | G_SHIFT,    G_GHOST | G_BASSUP,    G_DARK | G_KSYNC},      /* el3ctro: broken, answered, colder */
+    {G_GHOST | G_SHIFT,    G_HAT16 | G_BASSUP,    G_KSYNC | G_OPEN},      /* 2st3p: shuffled, bouncing, pushed */
+};
+static uint8_t addv(uint8_t v, int by) { int x = (int)v + by; return (uint8_t)(x < 0 ? 0 : x > 127 ? 127 : x); }
+static int melodic(const romi_track_t *tr)
+{
+    return tr->engine == ROMI_ENG_STAB || tr->engine == ROMI_ENG_PIIP || tr->engine == ROMI_ENG_VOX;
+}
+static void genre_var(romi_pattern_t *d, int k)
+{
+    int t;
+    uint32_t i, n;
+    for (t = 0; t < ROMI_TRACKS; t++) {
+        romi_track_t *tr = &d->tr[t];
+        uint32_t op = GVAR[GS(t)][k - 1], len = tr->len ? tr->len : 1u;
+        if (t == ROMI_KICK) {
+            if ((op & G_HALF) && len == 16u) {
+                tr->step[4].flags = tr->step[12].flags = 0;
+                if (GS(t) == 5) {       /* neur0funk: the snare from 2 and 4 to the 3 */
+                    romi_track_t *sn = &d->tr[ROMI_PERC];
+                    if (sn->len == 16u && (sn->step[4].flags & ROMI_ST_ON)) {
+                        sn->step[8] = sn->step[4];
+                        sn->step[8].flags |= ROMI_ST_ACC;
+                        sn->step[4].flags = sn->step[12].flags = 0;
+                    }
+                }
+            }
+            if ((op & G_KSYNC) && len == 16u && !(tr->step[10].flags & ROMI_ST_ON)) {
+                tr->step[10] = tr->step[0];
+                tr->step[10].flags = ROMI_ST_ON;
+                tr->step[10].chance = 75;
+            }
+        } else if (t == ROMI_SUB) {
+            if (op & G_BASSUP)
+                for (i = len; i-- > 0;)
+                    if (tr->step[i].flags & ROMI_ST_ON) {
+                        if (i && tr->step[i].note + 12 <= ROMI_NOTE_MAX) {
+                            tr->step[i].note = (int8_t)(tr->step[i].note + 12);
+                            tr->slide |= (uint16_t)(1u << i);
+                        }
+                        break;
+                    }
+            if (op & G_DARK)
+                tr->p[1] = addv(tr->p[1], -14);
+        } else if (t == ROMI_HAT) {
+            if (op & G_HAT16)
+                for (i = 1; i < len; i += 2)
+                    if (!(tr->step[i].flags & ROMI_ST_ON)) {
+                        tr->step[i].flags = ROMI_ST_ON;
+                        tr->step[i].chance = 60;
+                        tr->step[i].note = 0;
+                        tr->step[i].cond = 0;
+                    }
+            if (op & G_OPEN)
+                for (i = 2; i < len; i += 4)
+                    if (tr->step[i].flags & ROMI_ST_ON)
+                        tr->step[i].flags |= ROMI_ST_ACC;
+            if (op & G_BRIGHT)
+                tr->p[1] = addv(tr->p[1], 12);
+        } else {                        /* the percussion, tracks 5 and 6 */
+            int mel = t >= ROMI_STAB && melodic(tr);
+            if ((op & G_GHOST) && t == ROMI_PERC)
+                for (i = 3; i < len; i += 4)
+                    if (!(tr->step[i].flags & ROMI_ST_ON)) {
+                        tr->step[i].flags = ROMI_ST_ON;
+                        tr->step[i].chance = 50;
+                        tr->step[i].note = tr->step[(i + 1u) % len].note;
+                        tr->step[i].cond = 0;
+                    }
+            if ((op & G_SHIFT) && mel && track_used(tr))
+                turn_loop(tr, 2);
+            if (op & G_DUB)
+                tr->dly = addv(tr->dly, 30);
+            if (op & G_DARK) {
+                tr->p[1] = addv(tr->p[1], -16);
+                if (tr->fcut < 127 && tr->fres < 40)   /* (a resonant one stays: lower, it would ring on the tones) */
+                    tr->fcut = addv(tr->fcut, -16);
+            }
+            if ((op & G_BRIGHT) && mel)
+                tr->p[1] = addv(tr->p[1], 14);
+            if (op & G_SPARSE)
+                for (n = 0, i = 0; i < len; i++)
+                    if ((tr->step[i].flags & ROMI_ST_ON) && !(tr->step[i].flags & ROMI_ST_ACC) && n++ % 2u)
+                        tr->step[i].flags = 0;
+            if ((op & G_TOMS) && t == ROMI_PERC && len == 16u)
+                for (i = 12; i < 16; i++) {
+                    tr->step[i].flags = (uint8_t)(ROMI_ST_ON | (i == 15u ? ROMI_ST_ACC : 0u));
+                    tr->step[i].note = (int8_t)scale_note((int)(i - 12u) * 2);
+                    tr->step[i].chance = 0;
+                    tr->step[i].cond = 0;
+                }
+        }
+    }
+}
+
 static void derive(int k)                           /* pattern k (1..3: B..D) made from A */
 {
     romi_pattern_t *d = &R.prj.pat[k];
@@ -2896,6 +3107,7 @@ static void derive(int k)                           /* pattern k (1..3: B..D) ma
         rolls(d);
     else
         to_key(d);
+    genre_var(d, k);
 }
 static void derive_all(void)
 {
@@ -3144,6 +3356,13 @@ static void prj_sanitize(romi_project_t *p)
 #define LIM(v, lo, hi) do { if ((v) < (lo)) (v) = (lo); if ((v) > (hi)) (v) = (hi); } while (0)
     LIM(p->bpm, 70, 200);
     LIM(p->swing, 50, 75);
+    for (a = 0; a < ROMI_PATTERNS; a++) {
+        LIM(p->pp[a].len, 1, 16);
+        LIM(p->pp[a].swing, 49, 75);
+        LIM(p->pp[a].transp, 0, 24);
+        LIM(p->pp[a].dens, 0, 127);
+        LIM(p->pp[a].fill, 0, ROMI_FILLS - 1);
+    }
     LIM(p->drift, 0, 127);
     LIM(p->duck, 0, 127);
     LIM(p->root, 24, 47);
@@ -3300,6 +3519,10 @@ static uint32_t pack(int obj, uint8_t *d)   /* d holds ROMI_OBJ_MAX bytes; retur
         d[n++] = p->air;
         for (k = 0; k < 4; k++)
             d[n++] = p->vg[k];          /* fr3i: the genre of each of tracks 1..4 (24 on) */
+        for (k = 0; k < ROMI_PATTERNS; k++) {   /* each pattern's own properties (25 on) */
+            d[n++] = p->pp[k].len; d[n++] = p->pp[k].swing; d[n++] = p->pp[k].transp; d[n++] = p->pp[k].dens;
+            d[n++] = p->pp[k].fill;
+        }
     } else {
         const romi_pattern_t *pt = &R.prj.pat[obj - 1];
         uint32_t nl = 0, at;
@@ -3375,13 +3598,13 @@ int romi_store_set(int obj, const void *src, uint32_t len)
     uint32_t ver = len > 3u ? b[3] : 0u, old = ver == 13u, v14 = ver == 14u, v15 = ver == 15u;
     uint32_t want = obj ? 5u + ROMI_TRACKS * (19u + 4u * ROMI_LFOS + 4u + (old ? 0u : 3u) + (old || v14 ? 0u : 5u) + (ver >= 18u ? 4u : 0u) + (ver >= 19u ? 5u : 0u) + (ver >= 23u ? 4u : 0u) +
                                               (old ? 2u : v14 ? 3u : 4u) * ROMI_STEPS) + 1u
-                        : 5u + (ver >= 24u ? 32u : ver >= 22u ? 28u : ver >= 21u ? 27u : ver >= 20u ? 26u : ver >= 16u ? 24u : 23u), n = 5, nl, j;   /* (16: the style; 20: the
+                        : 5u + (ver >= 25u ? 52u : ver >= 24u ? 32u : ver >= 22u ? 28u : ver >= 21u ? 27u : ver >= 20u ? 26u : ver >= 16u ? 24u : 23u), n = 5, nl, j;   /* (16: the style; 20: the
                                                                            * master's filter and bass) */
     int t, i, k;
     if (obj < 0 || obj >= ROMI_NOBJ || len < want + 4u || len > ROMI_OBJ_MAX)
         return -1;
     if (b[0] != 'R' || b[1] != 'M' || b[2] != (obj ? 'P' : 'S') || (b[3] != ROMI_VERSION && !old && !v14 && !v15 && ver != 16u && ver != 17u && ver != 18u && ver != 19u &&
-         ver != 20u && ver != 21u && ver != 22u && ver != 23u) ||
+         ver != 20u && ver != 21u && ver != 22u && ver != 23u && ver != 24u) ||
         b[4] != (obj ? obj - 1 : 0))
         return -2;
     if (obj)
@@ -3405,6 +3628,17 @@ int romi_store_set(int obj, const void *src, uint32_t len)
         p->air = ver >= 22u ? b[n++] : 40u;     /* (before 22: the default) */
         for (k = 0; k < 4; k++)
             p->vg[k] = ver >= 24u ? b[n++] : 0u;   /* (before 24: no fr3i) */
+        for (k = 0; k < ROMI_PATTERNS; k++)    /* (before 25: as a pattern always was) */
+            if (ver >= 25u) {
+                p->pp[k].len = b[n++]; p->pp[k].swing = b[n++]; p->pp[k].transp = b[n++]; p->pp[k].dens = b[n++];
+                p->pp[k].fill = b[n++];
+            } else {
+                p->pp[k].len = 16;
+                p->pp[k].swing = 49;
+                p->pp[k].transp = 12;
+                p->pp[k].dens = 64;
+                p->pp[k].fill = 0;
+            }
     } else {
         for (t = 0; t < ROMI_TRACKS; t++) {
             romi_track_t *tr = &in.tr[t];
@@ -3651,6 +3885,15 @@ romi_project_t *romi_project(void) { return &R.prj; }
 static void prj_style_defaults(void)
 {
     romi_project_t *p = &R.prj;
+    int k;
+    for (k = 0; k < ROMI_PATTERNS; k++) {   /* each pattern's own: 16 steps, the project's swing, no transpose, as
+                                         * written, the genre's FILL */
+        p->pp[k].len = 16;
+        p->pp[k].swing = 49;
+        p->pp[k].transp = 12;
+        p->pp[k].dens = 64;
+        p->pp[k].fill = 1;
+    }
     p->sc_src = ROMI_KICK;
     p->dly_time = 2;
     p->air = 40;                        /* a little presence and air (+2.4 dB): the hats and the clicks forward */
@@ -3668,7 +3911,7 @@ static void prj_style_defaults(void)
         p->dly_fb = 82;
         p->rev_size = 104;
         p->rev_damp = 80;
-        p->air = 16;
+        p->air = 30;
     } else if (ELEC) {                  /* el3ctro: 130 BPM, straight, E phrygian, a short echo, a small cold room */
         p->bpm = 130;
         p->swing = 50;
@@ -3953,7 +4196,7 @@ static void cat_int(char *d, int v)
 }
 
 /* ------------------------------------------------------------ parameters --- */
-enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK, F_FMODE, F_FCUT, F_MIDIOUT };
+enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK, F_FMODE, F_FCUT, F_MIDIOUT, F_PSWING, F_TRANSP, F_FILLT, F_PLEN };
 typedef struct { const char *name; uint8_t *v; uint8_t lo, hi, fmt, big; } param_t;
 
 static const char *const TRACK_NAMES[NGENRE][ROMI_TRACKS] = {{"KICK", "SUB", "HAT", "PERC", "STAB", "CLICK"},
@@ -3963,7 +4206,7 @@ static const char *const TRACK_NAMES[NGENRE][ROMI_TRACKS] = {{"KICK", "SUB", "HA
                                                         {"KICK", "DUB", "HAT", "BUBBLE", "CHORD", "PING"},
                                                         {"KICK", "REESE", "HAT", "SNARE", "STAB", "RISER"},
                                                         {"KICK", "SUB", "HAT", "PERC", "STAB", "CLICK"},
-                                                        {"KICK", "SUB", "HAT", "RIM", "CHORD", "HISS"},
+                                                        {"KICK", "SUB", "HAT", "RIM", "CHORD", "VINYL"},
                                                         {"808", "BASS", "HATS", "BELL", "CLAP", "ROBOT"},
                                                         {"KICK", "BASS", "HAT", "SNARE", "ORGAN", "VOCAL"}};
 static const char *const ENG_NAMES[NGENRE][ROMI_NENG] = {{"STAB", "CLICK", "8-BIT", "NOISE", "VOX"}, {"STAB", "KLIKKI", "PIIP", "SUHINA", "LAULU"},
@@ -3972,7 +4215,7 @@ static const char *const ENG_NAMES[NGENRE][ROMI_NENG] = {{"STAB", "CLICK", "8-BI
                                                     {"CHORD", "DROP", "PING", "WIND", "CHANT"},
                                                     {"STAB", "CLICK", "8-BIT", "RISER", "VOX"},
                                                     {"STAB", "CLICK", "8-BIT", "NOISE", "VOX"},
-                                                    {"CHORD", "CLICK", "8-BIT", "HISS", "VOX"},
+                                                    {"CHORD", "VINYL", "8-BIT", "HISS", "VOX"},
                                                     {"STAB", "ZAP", "8-BIT", "CLAP", "ROBOT"},
                                                     {"ORGAN", "CLICK", "8-BIT", "NOISE", "VOCAL"}};   /* (PIIP
                                                                                  * is called 8-BIT in ro:MINImal) */
@@ -3983,7 +4226,7 @@ static const char *track_name(int t)    /* tracks 5 and 6 by their engine */
     return TRACK_NAMES[GS(t)][t];
 }
 static const char *const PAGE_NAME[ROMI_NPAGES] = {"GROOVE", "SOUND", "MIX", "FX", "GLOBAL", "EUCLID", "SIDECHAIN", "LINK", "TIMING", "LFO 1", "LFO 2", "SOUND 2",
-                                                    "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO", "FILTER", "FR3I"};
+                                                    "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO", "FILTER", "FR3I", "PATTERN"};
 static const char *const SOUND_NAMES[6][ROMI_TRACKS][4] = {{
     {"TUNE", "DECAY", "PUNCH", "DRIVE"}, {"DECAY", "FM", "RATIO", "GLIDE"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"DECAY", "FM", "RATIO", "BEND"}, {"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"DECAY", "FREQ", "RESO", "SCATTER"},
@@ -4125,8 +4368,15 @@ static int page_params(param_t p[4])
             P(2, "GLIDE", &tr->p[3], 0, 127, F_NUM, 1);
         else if (slides(R.track))
             P(2, "GLIDE", &tr->glide, 0, 127, F_NUM, 1);
+        P(3, "FILL", &PP->fill, 0, ROMI_FILLS - 1, F_FILLT, 0);   /* the pattern's: the bar before it is left */
         break;
     }
+    case ROMI_PG_PATTERN:               /* SEQ four times: the pattern playing, its own (in LAZY too) */
+        P(0, "LENGTH", &PP->len, 1, 16, F_PLEN, 0);
+        P(1, "SWING", &PP->swing, 49, 75, F_PSWING, 0);
+        P(2, "TRANSP", &PP->transp, 0, 24, F_TRANSP, 0);
+        P(3, "DENSITY", &PP->dens, 0, 127, F_NUM, 1);
+        break;
     case ROMI_PG_FILTER:                /* every track's own filter, after its voice: LP, BP or HP, the cutoff moved by
                                          * its own envelope (ENV), and by an LFO (TARGET CUTOFF, RESO) */
         P(0, "CUTOFF", &tr->fcut, 0, 127, F_FCUT, 1);
@@ -4300,6 +4550,14 @@ static void param_text(const param_t *p, char *t)
     case F_RST: cat(t, v && v <= ROMI_TRACKS ? track_name(v - 1) : "FREE"); break;
     case F_STYLE: cat(t, v == 9 ? "2ST3P" : v == 8 ? "EL3CT" : v == 7 ? "DUBT3" : v == 6 ? "FR3I" : v == 5 ? "NEUR0" : v == 4 ? "P5YD" : v == 3 ? "SCHR4" : v == 2 ? "FRE3" : v ? "SUOM1" : "ROMI"); break;
     case F_WORK: cat(t, v ? "PROD" : "LIVE"); break;
+    case F_PSWING: if (v < 50) cat(t, "GLOBAL"); else { cat_int(t, v); cat(t, "%"); } break;
+    case F_TRANSP: if (v > 12) cat(t, "+"); cat_int(t, v - 12); break;
+    case F_PLEN: cat_int(t, v); cat(t, v == 16 ? " STEPS" : ""); break;
+    case F_FILLT: {
+        static const char *const FL[ROMI_FILLS] = {"OFF", "GENRE", "ROLL", "PAUSE", "SWEEP", "ECHO"};
+        cat(t, FL[v % ROMI_FILLS]);
+        break;
+    }
     case F_ENGINE: cat(t, ENG_NAMES[FREI ? 0 : STYLE % NGENRE][v % ROMI_NENG]); break;
     case F_SLTGT: cat(t, v == 1 ? "RANDOM" : v == 2 ? "MIX" : "RATE"); break;
     case F_SLMODE: {
@@ -6236,7 +6494,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
                                                   ROMI_B_SEQ, ROMI_B_FX, ROMI_B_SEQ, ROMI_B_SEQ, ROMI_B_LFO,
                                                   ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, ROMI_B_LFO, ROMI_B_FX,
-                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT, ROMI_B_HOME};
+                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT, ROMI_B_HOME, ROMI_B_SEQ};
         uint8_t was = R.page;
         uint32_t pgp = (pressed & ~(1u << ROMI_B_FX | 1u << ROMI_B_GLO | 1u << ROMI_B_HOME | 1u << ROMI_B_ENV)) |
                        (fx_tap ? 1u << ROMI_B_FX : 0u) | (glo_tap ? 1u << ROMI_B_GLO : 0u) |
@@ -6276,8 +6534,10 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
     }
     if (pressed & 1u << ROMI_B_SEQ) {   /* back to the steps, and the page that spreads them */
         R.keys_mode = 0;
-        /* SEQ again: the link to another track; and again: the timing of single hits and of the track */
-        R.page = R.page == ROMI_PG_EUCLID ? ROMI_PG_LINK : R.page == ROMI_PG_LINK ? ROMI_PG_TIMING : ROMI_PG_EUCLID;
+        /* SEQ again: the link to another track; and again: the timing of single hits and of the track (and the
+         * pattern's FILL); a fourth time: the pattern's own LENGTH, SWING, TRANSP, DENSITY */
+        R.page = R.page == ROMI_PG_EUCLID ? ROMI_PG_LINK : R.page == ROMI_PG_LINK ? ROMI_PG_TIMING
+               : R.page == ROMI_PG_TIMING ? ROMI_PG_PATTERN : ROMI_PG_EUCLID;   /* a fourth time: the PATTERN's own */
         R.eu_armed = 1;
         R.dirty |= STRIP_ALL;
     }
@@ -6813,7 +7073,7 @@ void romi_lights(uint32_t *buttons, uint32_t *keys, uint32_t *dim_buttons, uint3
     static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
                                                   ROMI_B_SEQ, ROMI_B_FX, ROMI_B_SEQ, ROMI_B_SEQ, ROMI_B_LFO,
                                                   ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, ROMI_B_LFO, ROMI_B_FX,
-                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT, ROMI_B_HOME};
+                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT, ROMI_B_HOME, ROMI_B_SEQ};
     const romi_track_t *tr = &PAT->tr[R.track];
     uint32_t b = 1u << PAGE_BTN[R.page], k = 0, dk = 0;
     int i;

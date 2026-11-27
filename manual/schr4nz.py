@@ -145,7 +145,9 @@ sec("Die Regeln", "The rules",
               "setzt vor der Eins aus oder doppelt. Nichts wird geschrieben; WORK PROD spielt alles wie geschrieben.",
               "<b>Play variations</b>: at each change of pattern and every four bars each track throws at 30–50 %: the metal loop "
               "turns against the four, the rumble gallops (gaps, other accents), the clap rolls into the phrase, the kick drops "
-              "out before the one or doubles. Nothing is written; WORK PROD plays everything as written.")]))
+              "out before the one or doubles. Nothing is written; WORK PROD plays everything as written."),
+            L("Dazu verdoppeln Hats, Metal und Clap ab und zu einen Schlag (RATCH). <b>Fill</b> (GENRE) vor einem Patternwechsel: der Clap rollt in eine stille Kick. <b>B</b> bekommt Sechzehntel-Hats und Geister, <b>C</b> steigende Toms, <b>D</b> offene, hellere Hats. PATTERN (SEQ viermal): LENGTH, SWING, TRANSP, DENSITY je Pattern.",
+              "Also hats, metal and clap now and then double a hit (RATCH). <b>Fill</b> (GENRE) before a change of pattern: the clap rolls into a silent kick. <b>B</b> gets sixteenth hats and ghosts, <b>C</b> rising toms, <b>D</b> open, brighter hats. PATTERN (SEQ four times): LENGTH, SWING, TRANSP, DENSITY per pattern.")]))
 
 sec("Live spielen", "Playing live",
     ("p", L("<b>SHOUT</b>: die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese, "

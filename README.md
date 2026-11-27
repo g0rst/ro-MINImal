@@ -214,7 +214,9 @@ Genres einer Spur zuweisen. Last im Simulator (Mittel über 6 s Groove): 1 850 /
 **dubt3ch** (Dub Techno: Basic Channel, Maurizio, Deepchord). 120 BPM, D-Moll, Swing 52 %. Ein einziger Moll-Septakkord
 kurz auf einem Offbeat, ertränkt im Delay (punktierte Achtel, Rückkopplung 82) und in einem großen dunklen Hall;
 darunter ein runder, weicher Kick auf allen Vierteln, ein langer Sub auf wenigen Offbeats (der Grundton des Akkords),
-leise Offbeat-Hats mit Shaker-Sechzehnteln, ein Rim weit hinten im Echo und ein Rauschen über den ganzen Takt.
+leise Offbeat-Hats mit Shaker-Sechzehnteln, ein Rim weit hinten im Echo und Vinyl-Knistern darunter. Der Akkord klingt
+lang (Decay etwa 0,25 s) durch einen resonanten Tiefpass, den LFO 1 über acht Takte öffnet und schließt; der Kick ist
+länger und runder, die Hats heller im Echo, die Summe heller (AIR 30).
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -222,8 +224,8 @@ leise Offbeat-Hats mit Shaker-Sechzehnteln, ein Rim weit hinten im Echo und ein 
 | SUB | ro:MINImal-Sub, lang | eine von vier spärlichen Figuren auf Offbeats, folgt dem Akkord |
 | HAT | ro:MINImal-Hat, leise | Offbeats, Shaker-Sechzehntel mit Zufall |
 | RIM | FM-Percussion als Rim | zwei oder drei Schläge, weit auseinander, ins Echo |
-| CHORD | STAB | ein oder zwei Offbeats pro Takt, derselbe Akkord |
-| HISS | NOISE | ein Takt Rauschen ab der Eins, hoch und leise |
+| CHORD | STAB, Tiefpass mit Resonanz, LFO auf CUTOFF (8 Takte) | ein oder zwei Offbeats pro Takt, derselbe Akkord |
+| VINYL | CLICK: Körner aus Rauschen, verstreut, Hochpass | auf jeder Sechzehntel mit 12–41 % Chance, manche lauter, jedes woanders im Stereobild (mit NOISE: ein Takt Rauschen) |
 
 Show: Ein Tropfen fällt in dunkles Wasser, sechs Ringe laufen aus und verblassen, dann der Name mit drei Echos, die 3 in
 Blau. Jingle: der Tropfen, dann ein Akkord und sein Echo, sechsmal, jedes leiser und dunkler. Hintergrund Tiefsee-Blau,
@@ -236,12 +238,12 @@ Roboterstimme.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
-| 808 | ro:MINImal-Kick, tief und lang gestimmt | eine von vier gebrochenen Figuren (Planet Rock und Verwandte) |
+| 808 | ro:MINImal-Kick, tief, langer Boom (−20 dB nach etwa 200 ms) | eine von vier gebrochenen Figuren (Planet Rock und Verwandte) |
 | BASS | suom1saundis Acid, Resonanz runter, Rechteck | staccato Sechzehntel: Grundton, Oktave, kleine Septime, Quinte, kleine Terz |
 | HATS | memeteks 808-Hats aus sechs Rechtecken | jede Sechzehntel, am Ende manchmal offen |
-| BELL | FM-Percussion als 808-Cowbell (Verhältnis 1,41) | neben dem Schlag, kleine Sexte über dem Grundton |
+| BELL | FM-Percussion als 808-Cowbell (Verhältnis 1,41), Bandpass um 800 Hz | neben dem Schlag, kleine Sexte über dem Grundton |
 | CLAP | NOISE | zwei und vier (die Clap-Regeln) |
-| ROBOT | VOX, verzerrt und gecrusht | ihre Wörter |
+| ROBOT | VOX, kürzer, Hochpass über 300 Hz (kein Matsch), gecrusht | ihre Wörter |
 
 Show: Ein Gitter läuft auf dich zu unter schwarzem Himmel, eine Sonne aus Streifen am Horizont, dann der Name in Chrom,
 die 3 in Cyan, darunter „DETROIT ELECTRO“. Jingle: 808-Cowbell im Electro-Rhythmus, ein Zap nach unten, drei
@@ -263,6 +265,32 @@ auf den Offbeats; ein tiefer, hüpfender Bass mit Glides, Orgel-Stabs auf den Of
 Show: Die Skala eines Piratensenders, die Nadel sucht durch das Rauschen und findet die Station, dann der Name im
 Two-Step-Hüpfer, die 3 in Magenta, darunter „101.3 FM“. Jingle: Rauschen und Pfeifen beim Abstimmen, ein Rewind (das
 „Wheel up“), dann Kick, Clap, Kick auf dem „und“. Hintergrund Club-Lila, Akzent Magenta, Maskottchen: zwei Stufen.
+
+## Pattern-Eigenschaften, Fills und Variationen nach Genre
+
+**PATTERN** (SEQ viermal): jedes Pattern hat eigene LENGTH (1–16 Steps), SWING (GLOBAL oder 50–75 %), TRANSP (±12)
+und DENSITY (0–127, 64 wie geschrieben). Sie liegen beim Einstellungsobjekt, damit auch in LAZY B bis D eigene haben.
+**FILL** (TIMING, K4): im Takt vor einem Patternwechsel (CHAIN, PLAY A-D/RANDOM, oder ein gewähltes Pattern, das am
+Taktende kommt) spielt das Pattern einen Fill: ROLL (die Snare, Clap oder Percussion in Achteln, dann Sechzehnteln,
+lauter werdend, die letzte doppelt), PAUSE (Kick auf dem letzten Schlag aus), SWEEP (ein Hochpass der Summe steigt
+über den Takt bis etwa 2,5 kHz), ECHO (alles außer Kick und Sub ins Delay). GENRE (ab Werk) nimmt die des Genres:
+
+| Genre | Fill | B | C | D |
+|---|---|---|---|---|
+| ro:MINImal | PAUSE + SWEEP | Stabs verschoben | Percussion ausgedünnt, mehr Echo | Hats offen, heller |
+| suom1saundi | ROLL + SWEEP | Bass springt hoch, Hats Sechzehntel | Toms steigen | offen, heller |
+| FRE3tek | ROLL + PAUSE + SWEEP | Hats Sechzehntel | Toms, Echo | heller, Acid hoch |
+| schr4nz | ROLL + PAUSE | Hats Sechzehntel, Geister | Toms | offen, heller |
+| p5ydub | ECHO + PAUSE | dunkler, Echo | leerer, Stabs verschoben | Halftime, Echo |
+| neur0funk | ROLL + PAUSE | Geister, synkopierte Kick | Hats Sechzehntel, Reese hoch | Halftime (Snare auf die 3), dunkler |
+| fr3i | ROLL + SWEEP | (je Spur nach ihrem Genre) | | |
+| dubt3ch | ECHO + SWEEP | dunkler, Akkord verschoben | Echo, ausgedünnt | Shaker-Sechzehntel, heller |
+| el3ctro | ROLL (Clap) + SWEEP | synkopierte 808, Robot verschoben | Geister, Bass hoch | kälter, synkopiert |
+| 2st3p | ROLL + PAUSE | Geister, Orgel verschoben | Hats Sechzehntel, Bass hoch | Kick-Schub, offen |
+
+B bis D entstehen weiter aus A durch die gemeinsamen Regeln (B variiert, C rollt, D wechselt die Tonart) und danach
+durch die Regeln des Genres der Spur (Tabelle `GVAR` in `romi.c`). Ältere Projekte laden mit FILL OFF und spielen wie
+vorher. WORK PROD spielt ohne Fills. Speicherstand Version 25 (die Pattern-Eigenschaften im Einstellungsobjekt).
 
 ## Zwei Stile, zwei Firmwares: ro:MINImal und suom1saundi
 
@@ -446,12 +474,13 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | GLO gehalten (2 s) | ein zufälliges der neun Genres (nie das laufende, nicht fr3i), mit seiner Show und einem neuen Groove darin. Ein Druck überspringt die Show. GLO tippen wirkt beim Loslassen, kürzer gehalten: nichts |
 | HOME gehalten (0,6 s) | die **Genre-Liste**: zehn Genres in ihren Farben, jeder Regler scrollt, HOME oder SEL nimmt das markierte, weiße Tasten 1 bis 10 direkt, jede andere Taste schließt sie |
 | GLO ein zweites Mal | Seite GLOBAL 2: MODE LAZY (B bis D entstehen aus A) oder HARD (vier eigene Patterns); PLAY LOOP, A-D oder RANDOM; AIR (Höhen-Shelf der Summe über etwa 2,5 kHz, bis +6 dB, ab Werk 31 %: Präsenz und Luft); WORK LIVE (Engine-Wechsel in allen Patterns, schnell live) oder PROD (in HARD nur im bearbeiteten Pattern, zum Vorproduzieren) |
-| (beim Spielen) | **Spielvariationen**: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur, ob sie diese Phrase variiert, je Art mit 30–50 % und nach Genre (Tabelle `PV_P` in `romi.c`): ROT (um 1–3 Sechzehntel verschoben), THIN (unbetonte Offbeat-Schläge mit 35 % weg), GHOST (leise Extra-Schläge auf leeren Offbeats), FILL (im letzten Takt der Phrase Extra-Schläge auf 13–16), DROP (letzter Schlag der Phrase aus), OCT (Note eine Oktave versetzt, 35 %), ACC (Akzente neu, 30 %). Nicht destruktiv: die Patterns bleiben, nur das Gespielte ändert sich. Die ersten vier Takte nach PLAY wie geschrieben; WORK PROD spielt immer wie geschrieben |
+| (beim Spielen) | **Spielvariationen**: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur, ob sie diese Phrase variiert, je Art mit 30–50 % und nach Genre (Tabelle `PV_P` in `romi.c`): ROT (um 1–3 Sechzehntel verschoben), THIN (unbetonte Offbeat-Schläge mit 35 % weg), GHOST (leise Extra-Schläge auf leeren Offbeats), FILL (im letzten Takt der Phrase Extra-Schläge auf 13–16), DROP (letzter Schlag der Phrase aus), OCT (Note eine Oktave versetzt, 35 %), ACC (Akzente neu, 30 %), RATCH (ein Schlag verdoppelt, 25 %: Hats, Snares, Claps, Klicks), STEP (ein Ton eine Tonleiterstufe hoch oder runter, 25 %: Bässe, Akkorde, Melodien); jede Chance aus der Tabelle um ein Viertel erhöht. Nicht destruktiv: die Patterns bleiben, nur das Gespielte ändert sich. Die ersten vier Takte nach PLAY wie geschrieben; WORK PROD spielt immer wie geschrieben |
 | SEL | kurz: Spur stumm; halten: Solo (beim Loslassen) |
 | 2 min nichts berührt | Bildschirmschoner: nur der Name, grau; er pumpt sich bei jeder Kick kugelförmig aus der Mitte auf, pro Step leuchtet der nächste Buchstabe orange (immer nur einer); dahinter, gedimmt, leuchten die 16 × 6 Step-Punkte mit, was spielt; der Name wandert. Jede Berührung weckt ihn und wirkt zugleich |
 | SEL halten + schwarze Tasten 1 bis 6 | jede Spur direkt stumm oder an, auch mehrere zugleich; die gewählte Spur bleibt |
 | ARP | kurz: Spur leicht verändern; halten: FILL (Steps mit FILL spielen, mit !FILL schweigen) |
-| SEQ ein drittes Mal | Seite TIMING: SELECT springt von Schlag zu Schlag, eine weiße Taste wählt einen Step direkt (ohne ihn umzuschalten). K1 schiebt den gewählten Schlag, K2 die ganze Spur, zusammen bis zu eine halbe Sechzehntel früher oder später; K3 GLIDE (SUB, STAB) |
+| SEQ ein drittes Mal | Seite TIMING: SELECT springt von Schlag zu Schlag, eine weiße Taste wählt einen Step direkt (ohne ihn umzuschalten). K1 schiebt den gewählten Schlag, K2 die ganze Spur, zusammen bis zu eine halbe Sechzehntel früher oder später; K3 GLIDE (SUB, STAB); K4 **FILL** des spielenden Patterns: was der Takt spielt, bevor das Pattern verlassen wird (OFF, GENRE, ROLL, PAUSE, SWEEP, ECHO) |
+| SEQ ein viertes Mal | Seite **PATTERN**, die Eigenschaften des spielenden Patterns (auch in LAZY je Pattern eigene): K1 LENGTH (1–16 Steps: alle Spuren beginnen danach neu), K2 SWING (GLOBAL oder 50–75 % nur für dieses Pattern), K3 TRANSP (±12 Halbtöne für alle Töne außer Kick und Hat), K4 DENSITY (64 wie geschrieben; weniger: leise Schläge fallen mit Zufall weg, die Viertel der Kick bleiben; mehr: Geister auf leeren Offbeats von Hat, Percussion, Spur 6) |
 | LFO gehalten (0,6 s) | der Klang der gewählten Spur zurück auf den Start: SOUND, SOUND 2, Mix, Sidechain-Anteil, Glide, beide LFOs, MOD, SLICE und SLICE LFO; Steps, Länge, Engine und Verknüpfungen bleiben; UNDO holt ihn zurück |
 | LFO | Seite LFO 1 der Spur; nochmal: LFO 2. Je RATE (1/16 bis 16 Takte), DEPTH (±), TARGET (Klangparameter beider SOUND-Seiten, Pegel, Pan, Delay, Reverb), SHAPE (Sinus, Dreieck, Säge, Rechteck, Zufall) |
 | LFO ein drittes Mal | Seite MOD: K1 RESTART (FREE oder eine Spur, deren Schläge die LFOs der Spur neu starten), K2 ENV SRC (die Lautstärke einer Spur als Modulation), K3 ENV DEPTH (±), K4 ENV TGT (dieselben Ziele wie ein LFO; Pegel, Pan, Sends fließend) |

@@ -12,8 +12,9 @@
  *           1 SUB    ro:MINImal's sub, long: the root (the chord's), on a few off-beats
  *           2 HAT    ro:MINImal's hat, quiet: the off-beats, a shaker sixteenth at a chance
  *           3 RIM    ro:MINImal's FM percussion as a rim: two or three hits, far in the echo
- *           4 CHORD  STAB: one minor-seventh chord, on one or two off-beats, into the delay (a dotted eighth, 82)
- *           5 HISS   NOISE: a hiss a bar long, under everything
+ *           4 CHORD  STAB: one minor-seventh chord, on one or two off-beats, into the delay (a dotted eighth, 82),
+ *                    through a resonant low-pass that an LFO opens and closes over eight bars
+ *           5 VINYL  CLICK: crackle, grains of noise at a chance on every sixteenth (NOISE: a hiss a bar long)
  *
  * el3ctro: electro (Kraftwerk, Afrika Bambaataa's Planet Rock, Cybotron, Drexciya, Dopplereffekt). 125..135 BPM, an
  * 808: the long kick in a broken, syncopated figure (never four to the floor), the clap on two and four, closed
@@ -215,6 +216,16 @@ static void twos_organ(romi_track_t *tr)
             set_step(tr, i, i < 8, 0, i < 8 ? 0 : scale_note(dg));
 }
 
+/* dubt3ch's vinyl: grains of crackle at a chance on every sixteenth, some louder, each somewhere else */
+static void dubt_vinyl(romi_track_t *tr)
+{
+    uint32_t i;
+    for (i = 0; i < 16; i++) {
+        set_step(tr, i, urand(7) == 0, 0, (int)urand(13) - 6);
+        tr->step[i].chance = (uint8_t)(12 + urand(30));
+    }
+}
+
 /* their own rules for tracks 5 and 6, where the engine is the genre's own: 1 = written */
 static int new_engine_gen(romi_track_t *tr, int t)
 {
@@ -224,6 +235,10 @@ static int new_engine_gen(romi_track_t *tr, int t)
     }
     if (DUBT && t == ROMI_CLICK && tr->engine == ROMI_ENG_NOISE) {
         dubt_hiss(tr);
+        return 1;
+    }
+    if (DUBT && t == ROMI_CLICK && tr->engine == ROMI_ENG_CLICK) {
+        dubt_vinyl(tr);
         return 1;
     }
     if (TWOS && t == ROMI_STAB && tr->engine == ROMI_ENG_STAB) {
@@ -256,19 +271,19 @@ static void new_defaults(romi_pattern_t *p, int st)
     static const uint8_t DEF[3][6][14] = {
         /* p0   p1   p2   p3 level pan  dly  rev  q0  q1  q2  q3 glide sc */
         {   /* dubt3ch */
-            {  40,  72,  36,  10,  92,  64,   0,  10, 24, 24, 79,  0,  0,   0},   /* KICK: round, soft click */
+            {  40,  90,  30,  12,  98,  64,   0,  12, 24, 14, 84,  0,  0,   0},   /* KICK: round, long, soft click */
             { 100,  14,   0,  30, 104,  64,   0,   0, 24, 82,  0,  0, 30,  70},   /* SUB: long, little FM */
-            {  46,  96,  60,  50,  88,  84,  40,  56, 24,  0,  0,  0,  0,  40},   /* HAT: short, bright, in the back */
+            {  40, 104,  64,  46,  94,  84,  52,  60, 24,  0,  0,  0,  0,  40},   /* HAT: short, bright, in the echo */
             {   8,  30,  70,  10,  72,  40,  80,  70, 24, 64,  0,  0,  0,  30},   /* RIM: short, ratio 2.76 */
-            {  70,  54,  30,  30, 116,  60, 112, 100, 24, 30,  0,  0, 24,  60},   /* CHORD: dark, into the echo */
-            {   0,  64,  96,  20,  34,  64,   0,  40, 24, 40,  0,  0,  0,   0},   /* HISS: NOISE, quiet */
+            {  86,  44,  30,  26, 112,  60, 120, 104, 24, 34,  0,  0, 24,  60},   /* CHORD: long, filtered, echo */
+            {   4, 110,  16, 127,  64,  64,   0,  24, 24,  0,  0,  0,  0,   0},   /* VINYL: CLICK grains, scattered */
         }, {/* el3ctro */
-            {  30,  92,  50,   6, 100,  64,   0,   0, 24, 30, 92,  0,  0,   0},   /* 808: low, long, a slow drop */
+            {  30, 112,  44,  12,  96,  64,   0,   0, 24, 28, 100, 0,  0,   0},   /* 808: low, long boom, slow drop */
             {  70,  20,  56,  30,  86,  64,   0,   0, 24, 90, 30,  0, 10,  60},   /* BASS: acid, reso down, square */
             {  46,  96,  80,  56,  84,  76,  10,  10, 24,  0,  0,  0,  0,  30},   /* HATS: 808's */
-            {  66,  64,  20,   0,  80,  44,  30,  20, 24, 64,  0,  0,  0,  20},   /* BELL: ratio 1.41, short */
-            {   1,  56,  77,  40,  92,  64,  10,  44, 24,  0, 20,  0,  0,   0},   /* CLAP: NOISE */
-            {  60,  30,  50,  10,  70,  60,  40,  30, 24, 10, 70, 70,  0,   0},   /* ROBOT: VOX, driven, crushed */
+            {  52,  76,  20,   0,  84,  44,  30,  20, 24, 64,  0,  0,  0,  20},   /* BELL: ratio 1.41, band-passed */
+            {   1,  56,  77,  40,  84,  64,  10,  44, 24,  0, 20,  0,  0,   0},   /* CLAP: NOISE */
+            {  60,  30,  28,  10,  66,  60,  40,  24, 24, 10, 60, 70,  0,   0},   /* ROBOT: VOX, short, high-passed */
         }, {/* 2st3p */
             {  50,  50,  64,  20,  96,  64,   0,   0, 24, 50, 70,  0,  0,   0},   /* KICK: short, tight */
             {  86,  30,  16,  60, 106,  64,   0,   0, 24, 82,  0,  0, 50,  90},   /* BASS: gliding sub */
@@ -277,8 +292,18 @@ static void new_defaults(romi_pattern_t *p, int st)
             {  40,  76,  30,  20,  78,  56,  40,  44, 24, 30, 10,  0, 10,  40},   /* ORGAN: STAB, short, bright */
             {  70,  40,  44,  20,  88,  72,  50,  40, 40, 10,  0,  0, 10,  30},   /* VOCAL: VOX, a fifth up */
         }};
-    static const uint8_t ENG[3][2] = {{ROMI_ENG_STAB, ROMI_ENG_NOISE}, {ROMI_ENG_NOISE, ROMI_ENG_VOX},
+    static const uint8_t ENG[3][2] = {{ROMI_ENG_STAB, ROMI_ENG_CLICK}, {ROMI_ENG_NOISE, ROMI_ENG_VOX},
                                       {ROMI_ENG_STAB, ROMI_ENG_VOX}};
+    /* FILTER (cutoff, resonance, mode, envelope) and LFO 1 (rate, depth, target): 0 = as it was */
+    static const uint8_t FLT[3][6][7] = {
+        {{0}, {0}, {0}, {0},
+         {66, 58, 0, 20, 7, 24, 12},            /* dubt3ch's CHORD: a resonant low-pass, eight bars a sweep */
+         {124, 0, 2, 0, 4, 0, 1}},              /* VINYL: high-passed (no thump) */
+        {{0}, {0}, {0},
+         {66, 60, 1, 0, 4, 0, 1},               /* el3ctro's BELL: band-passed round 800 Hz, a cowbell's knock */
+         {0},
+         {46, 24, 2, 0, 4, 0, 1}},              /* ROBOT: high-passed over 300 Hz, no mud */
+        {{0}, {0}, {0}, {0}, {0}, {0}}};
     int k = st - 7, t;
     for (t = 0; t < ROMI_TRACKS; t++) {
         romi_track_t *tr = &p->tr[t];
@@ -287,5 +312,16 @@ static void new_defaults(romi_pattern_t *p, int st)
         new_track(tr, DEF[k][t]);
         tr->follow = st == 7 && t == ROMI_SUB ? ROMI_STAB + 1 : 0;   /* dubt3ch: the sub on the chord's root */
         tr->mute = 0;
+        if (FLT[k][t][0]) {                     /* FILTER and LFO 1 where the genre wants them */
+            const uint8_t *f = FLT[k][t];
+            tr->fcut = f[0];
+            tr->fres = f[1];
+            tr->fmode = f[2];
+            tr->fenv = (int8_t)f[3];
+            tr->lfo[0].rate = f[4];
+            tr->lfo[0].depth = (int8_t)f[5];
+            tr->lfo[0].target = f[6];
+            tr->lfo[0].shape = 0;
+        }
     }
 }

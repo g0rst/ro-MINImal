@@ -28,7 +28,8 @@ enum { ROMI_B_FX, ROMI_B_SEL, ROMI_B_ENV, ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, R
 enum { ROMI_E_SELECT, ROMI_E_ALGO, ROMI_E_PRESET, ROMI_E_K1, ROMI_E_K2, ROMI_E_K3, ROMI_E_K4, ROMI_NE };
 
 enum { ROMI_PG_HOME, ROMI_PG_SOUND, ROMI_PG_MIX, ROMI_PG_FX, ROMI_PG_GLOBAL, ROMI_PG_EUCLID, ROMI_PG_SC, ROMI_PG_LINK,
-       ROMI_PG_TIMING, ROMI_PG_LFO1, ROMI_PG_LFO2, ROMI_PG_SOUND2, ROMI_PG_GLOBAL2, ROMI_PG_MOD, ROMI_PG_SLICE, ROMI_PG_ENGINE, ROMI_PG_SLFO, ROMI_PG_FILTER, ROMI_PG_FREI, ROMI_NPAGES };
+       ROMI_PG_TIMING, ROMI_PG_LFO1, ROMI_PG_LFO2, ROMI_PG_SOUND2, ROMI_PG_GLOBAL2, ROMI_PG_MOD, ROMI_PG_SLICE, ROMI_PG_ENGINE, ROMI_PG_SLFO, ROMI_PG_FILTER, ROMI_PG_FREI,
+       ROMI_PG_PATTERN, ROMI_NPAGES };
 
 /* step flags */
 #define ROMI_ST_ON 0x80u
@@ -97,6 +98,18 @@ typedef struct {
     romi_track_t tr[ROMI_TRACKS];
 } romi_pattern_t;
 
+/* a pattern's own properties (the PATTERN page, SEQ four times; FILL on TIMING), kept with the settings: in LAZY
+ * too, where B..D are made from A, each has its own */
+typedef struct {
+    uint8_t len;                        /* 1..16: the pattern's loop, all tracks start again after it (16: as before) */
+    uint8_t swing;                      /* 49 GLOBAL (the project's), else 50..75 % */
+    uint8_t transp;                     /* 0..24, 12 none: semitones the tones play away (not kick, not hat) */
+    uint8_t dens;                       /* 0..127, 64 as written: below, quiet hits left out; above, ghosts added */
+    uint8_t fill;                       /* the bar before the pattern is left: 0 OFF, 1 GENRE (its own), 2 ROLL,
+                                         * 3 PAUSE, 4 SWEEP, 5 ECHO */
+} romi_pprop_t;
+#define ROMI_FILLS 6
+
 typedef struct {
     uint8_t bpm;                        /* 90..150 */
     uint8_t swing;                      /* 50..75 % */
@@ -114,7 +127,7 @@ typedef struct {
     uint8_t order;                      /* 0 LOOP (CHAIN decides), 1 A-D and round again, 2 RANDOM; four bars each */
     uint8_t mode;                       /* 0 LAZY: B..D are made from A; 1 HARD: four patterns of their own */
     uint8_t style;                      /* 0 ro:MINImal, 1 suom1saundi, 2 FRE3tek, 3 schr4nz, 4 psydub, 5 neur0funk,
-                                         * 6 fr3i (ROMI_SUOMI) */
+                                         * 6 fr3i, 7 dubt3ch, 8 el3ctro, 9 2st3p (ROMI_SUOMI) */
     uint8_t vg[4];                      /* fr3i: the genre (0..5) whose voice, names and rules tracks 1..4 have */
     uint8_t filter;                     /* the master filter (GROOVE 2): 64 off, below a low-pass, above a high-pass */
     uint8_t bass;                       /* the master's low shelf (GROOVE 2): 0 none .. 127 about +9 dB at 80 Hz */
@@ -124,6 +137,7 @@ typedef struct {
                                          * 1 PROD (in HARD, only in the pattern edited: a track's engine per pattern) */
     uint8_t sc_src;                     /* the track whose hits duck the others (muted, it still does) */
     uint8_t sc_rel;                     /* 0..127: how fast the ducking lets go */
+    romi_pprop_t pp[ROMI_PATTERNS];     /* each pattern's own properties (25 on) */
     romi_pattern_t pat[ROMI_PATTERNS];
 } romi_project_t;
 
@@ -133,7 +147,7 @@ typedef struct {
 #define ROMI_SHIFT_MAX 7                /* a step's own shift (the track's: 8) */
 #define ROMI_NOTE_MIN (-32)
 #define ROMI_NOTE_MAX 31
-#define ROMI_VERSION 24u
+#define ROMI_VERSION 25u
 /* the style SUOMI (suom1saundi's voices and generator) is built in when ROMI_SUOMI is 1: the first thing to leave
  * (ROMI_SUOMI 0) or to become a firmware of its own, should the FM-1 run short of time. ROMI_START_STYLE: the style
  * a fresh start comes up in: 0 the firmware ro:MINImal (suom1saundi its bonus), 1 the firmware suom1saundi */

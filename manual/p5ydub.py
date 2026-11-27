@@ -58,6 +58,8 @@ THEORY = [
      "<b>Play variations:</b> at each change of pattern and every four bars each track throws at 30–50 %: leave space. The "
      "kick drops the last beat, chords, hats and bell thin out, the bubble drifts by one to three sixteenths, the bass jumps "
      "an octave. Nothing is written; WORK PROD plays everything as written."),
+    ("Dazu verdoppeln Hats und Blase ab und zu einen Schlag (RATCH), Bass und Chords gehen eine Stufe weiter (STEP). <b>Fill</b> (GENRE) vor einem Patternwechsel: alles außer Kick und Sub fliegt ins Echo, die Kick schweigt auf dem letzten Schlag. <b>B</b> wird dunkler und nasser, <b>C</b> leerer, <b>D</b> Halftime im Echo. PATTERN (SEQ viermal): LENGTH, SWING, TRANSP, DENSITY je Pattern.",
+     "Also hats and bubble now and then double a hit (RATCH), bass and chords move a step on (STEP). <b>Fill</b> (GENRE) before a change of pattern: everything but kick and sub is thrown into the echo, the kick is silent on the last beat. <b>B</b> gets darker and wetter, <b>C</b> emptier, <b>D</b> half time in the echo. PATTERN (SEQ four times): LENGTH, SWING, TRANSP, DENSITY per pattern."),
     ("<b>CHANT:</b> die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese: ein, "
      "zwei lange Silben, die im Echo verhallen; GLIDE lässt den Vokal wandern.",
      "<b>CHANT:</b> the fifth engine (GROOVE 2, knob 1 or 2 all the way right) is a voice made by formant synthesis: one "

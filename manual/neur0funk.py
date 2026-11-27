@@ -146,7 +146,9 @@ sec("Die Regeln", "The rules",
               "Kick setzt vor der Eins aus. WORK PROD spielt alles wie geschrieben.",
               "<b>Play variations</b>: at each change of pattern and every four bars each track throws at 30–50 %: the "
               "snare rolls into the next phrase and gets ghosts, the reese jumps octaves and moves accents, the kick drops "
-              "out before the one. WORK PROD plays everything as written.")]))
+              "out before the one. WORK PROD plays everything as written."),
+            L("Dazu verdoppeln Hats und Snare ab und zu einen Schlag (RATCH), der Reese geht eine Stufe weiter (STEP). <b>Fill</b> (GENRE) vor einem Patternwechsel: der Snare-Roll in Achteln, dann Sechzehnteln, in eine stille Kick. <b>B</b> bekommt Ghost-Snares und eine synkopierte Kick, <b>C</b> Sechzehntel-Hats und einen hohen Reese, <b>D</b> geht in Halftime (Snare auf die 3), dunkler. PATTERN (SEQ viermal): LENGTH, SWING, TRANSP, DENSITY je Pattern.",
+              "Also hats and snare now and then double a hit (RATCH), the reese moves a step on (STEP). <b>Fill</b> (GENRE) before a change of pattern: the snare roll in eighths, then sixteenths, into a silent kick. <b>B</b> gets ghost snares and a syncopated kick, <b>C</b> sixteenth hats and a high reese, <b>D</b> goes half time (the snare on the 3), darker. PATTERN (SEQ four times): LENGTH, SWING, TRANSP, DENSITY per pattern.")]))
 
 sec("Live spielen", "Playing live",
     ("p", L("<b>VOX</b>: die fünfte Engine (GROOVE 2, Regler 1 oder 2 ganz rechts) ist eine Stimme aus Formantsynthese: "

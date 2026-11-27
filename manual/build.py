@@ -181,9 +181,9 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
       ("[[GLO]]", T("page GLOBAL; pressed again: GLOBAL 2 (MODE LAZY/HARD). Held 2 s: a genre at random",
                     "Seite GLOBAL; nochmal gedrückt: GLOBAL 2 (MODE LAZY/HARD). 2 s gehalten: ein Genre per Zufall",
                     "pagina GLOBAL; apăsat din nou: GLOBAL 2 (MODE LAZY/HARD). Ținut 2 s: un gen la întâmplare")),
-      ("[[SEQ]]", T("back to the steps; pages EUCLID, LINK, TIMING in turn",
-                    "zurück zu den Steps; Seiten EUCLID, LINK, TIMING der Reihe nach",
-                    "înapoi la pași; paginile EUCLID, LINK, TIMING pe rând")),
+      ("[[SEQ]]", T("back to the steps; pages EUCLID, LINK, TIMING, PATTERN in turn",
+                    "zurück zu den Steps; Seiten EUCLID, LINK, TIMING, PATTERN der Reihe nach",
+                    "înapoi la pași; paginile EUCLID, LINK, TIMING, PATTERN pe rând")),
       ("[[SEL]]", T("tap: mute the track. Hold: solo. Held, the track keys mute their tracks",
                     "kurz: Spur stumm. Halten: Solo. Gehalten schalten die Spurtasten ihre Spuren stumm",
                     "scurt: pista pe mut. Ținut: solo. Ținut, clapele pistelor le pun pe mut")),
@@ -412,7 +412,9 @@ table(T(["button", "page", "KNOB1", "KNOB2", "KNOB3", "KNOB4"], ["taste", "seite
       ("[[GLO]] ×2", "GLOBAL 2", "MODE<br>LAZY, HARD", "PLAY<br>LOOP, A-D, RANDOM", "AIR<br>0–100 %", "WORK<br>LIVE, PROD"),
       ("[[SEQ]]", "EUCLID", "HITS", "ROTATE", "CHANCE", "ACCENT"),
       ("[[SEQ]] ×2", "LINK", "SOURCE", "MODE", "FOLLOW", "ACCENT"),
-      ("[[SEQ]] ×3", "TIMING", "STEP", "TRACK", T("GLIDE (SUB, STAB)", "GLIDE (SUB, STAB)", "GLIDE (SUB, STAB)"), ""),
+      ("[[SEQ]] ×3", "TIMING", "STEP", "TRACK", T("GLIDE (SUB, STAB)", "GLIDE (SUB, STAB)", "GLIDE (SUB, STAB)"),
+       "FILL<br>OFF, GENRE, ROLL, PAUSE, SWEEP, ECHO"),
+      ("[[SEQ]] ×4", "PATTERN", "LENGTH<br>1–16", "SWING<br>GLOBAL, 50–75 %", "TRANSP<br>−12 … +12", "DENSITY"),
       ("[[LFO]]", "LFO 1", "RATE", "DEPTH", "TARGET", "SHAPE"),
       ("[[LFO]] ×2", "LFO 2", "RATE", "DEPTH", "TARGET", "SHAPE"),
       ("[[LFO]] ×3", "MOD", "RESTART", "ENV SRC", "ENV DEPTH", "ENV TGT"))
@@ -555,6 +557,53 @@ p(T("Play variations: so a groove never sounds quite the same twice, every chang
     "câteva lăsate afară, basul sare o octavă, stab-ul se mută și se rărește, din când în când kick-ul tace pe ultimul "
     "timp al frazei. În pattern-uri nu se scrie nimic; primele patru măsuri după [[PLAY]] sună cum sunt scrise, iar "
     "WORK PROD cântă totul cum e scris."))
+p(T("Two more kinds, and every chance a quarter higher than the table's: RATCH doubles a hit within its step (hats, "
+    "snares, claps, clicks), STEP moves a tone one step of the scale up or down (bass lines, chords, melodies). Each "
+    "genre has its own table.",
+    "Zwei Arten mehr, und jede Chance ein Viertel höher als in der Tabelle: RATCH verdoppelt einen Schlag in seinem Step "
+    "(Hats, Snares, Claps, Klicks), STEP schiebt einen Ton eine Tonleiterstufe hoch oder runter (Basslinien, Akkorde, "
+    "Melodien). Jedes Genre hat seine eigene Tabelle.",
+    "Încă două feluri, și fiecare șansă cu un sfert mai mare decât în tabel: RATCH dublează o lovitură în pasul ei "
+    "(hat-uri, snare, clap-uri, clickuri), STEP mută un ton cu o treaptă a gamei în sus sau în jos (linii de bas, "
+    "acorduri, melodii). Fiecare gen are tabelul lui."))
+p(T("PATTERN ([[SEQ]] four times): each pattern's own LENGTH (1 to 16 steps: every track starts again after it), "
+    "SWING (GLOBAL, or 50 to 75 % for this pattern alone), TRANSP (−12 to +12 semitones for every tone but the kick "
+    "and the hat) and DENSITY (64 as written; less leaves quiet hits out at a chance, the kick's quarters stay; more "
+    "adds ghosts on empty off-beats of hat, percussion and track 6). They are kept with the settings, so in LAZY too "
+    "B to D have their own. FILL (TIMING, fourth knob): the bar before the pattern is left (a chain's turn, PLAY A-D "
+    "or RANDOM, or a pattern chosen to come) plays ROLL (the snare, the clap or the percussion in eighths, then "
+    "sixteenths, rising, the last doubled), PAUSE (the kick out on the last beat), SWEEP (a high-pass on the master "
+    "rising over the bar to about 2.5 kHz), ECHO (everything but kick and sub into the echo), or GENRE (from the "
+    "start): the genre's own, e.g. neur0funk the snare roll into a silent kick, dubt3ch the echo throw under a sweep. "
+    "B to D are still made from A by the common rules (B varies, C rolls, D changes key) and then by the rules of "
+    "each track's genre: half time in psydub's and neur0funk's D, hats on sixteenths, ghost snares, a syncopated "
+    "kick, chords moved, darker or brighter, the echo up. Older projects load with FILL OFF and play as before.",
+    "PATTERN ([[SEQ]] viermal): je Pattern eigene LENGTH (1 bis 16 Steps: alle Spuren beginnen danach neu), SWING "
+    "(GLOBAL oder 50 bis 75 % nur für dieses Pattern), TRANSP (−12 bis +12 Halbtöne für alle Töne außer Kick und Hat) "
+    "und DENSITY (64 wie geschrieben; weniger lässt leise Schläge mit Zufall weg, die Viertel der Kick bleiben; mehr "
+    "setzt Geister auf leere Offbeats von Hat, Percussion und Spur 6). Sie liegen bei den Einstellungen, damit auch in "
+    "LAZY B bis D eigene haben. FILL (TIMING, vierter Regler): Der Takt, bevor das Pattern verlassen wird (CHAIN, PLAY "
+    "A-D oder RANDOM, oder ein gewähltes Pattern, das kommt), spielt ROLL (Snare, Clap oder Percussion in Achteln, dann "
+    "Sechzehnteln, lauter werdend, die letzte doppelt), PAUSE (Kick auf dem letzten Schlag aus), SWEEP (ein Hochpass "
+    "der Summe steigt über den Takt bis etwa 2,5 kHz), ECHO (alles außer Kick und Sub ins Delay) oder GENRE (ab Werk): "
+    "den des Genres, etwa neur0funk den Snare-Roll in eine stille Kick, dubt3ch den Echo-Wurf unter einem Sweep. B bis D "
+    "entstehen weiter aus A durch die gemeinsamen Regeln (B variiert, C rollt, D wechselt die Tonart) und danach durch "
+    "die Regeln des Genres jeder Spur: Halftime im D von p5ydub und neur0funk, Hats auf Sechzehnteln, Ghost-Snares, "
+    "eine synkopierte Kick, verschobene Akkorde, dunkler oder heller, mehr Echo. Ältere Projekte laden mit FILL OFF "
+    "und spielen wie vorher.",
+    "PATTERN ([[SEQ]] de patru ori): fiecare pattern cu LENGTH proprie (1 – 16 pași: toate pistele încep din nou după "
+    "ea), SWING (GLOBAL sau 50 – 75 % doar pentru acest pattern), TRANSP (−12 … +12 semitonuri pentru toate tonurile "
+    "în afară de kick și hat) și DENSITY (64 cum e scris; mai puțin lasă afară lovituri încete la întâmplare, pătrimile "
+    "kick-ului rămân; mai mult adaugă lovituri-fantomă pe contratimpii goi ai hat-ului, percuției și pistei 6). Se "
+    "păstrează cu setările, deci și în LAZY B – D au ale lor. FILL (TIMING, al patrulea buton): măsura dinaintea "
+    "părăsirii pattern-ului (CHAIN, PLAY A-D sau RANDOM, sau un pattern ales care vine) cântă ROLL (snare-ul, clap-ul "
+    "sau percuția în optimi, apoi șaisprezecimi, tot mai tare, ultima dublă), PAUSE (kick-ul tace pe ultimul timp), "
+    "SWEEP (un trece-sus pe master urcă peste măsură până la circa 2,5 kHz), ECHO (totul în afară de kick și sub în "
+    "ecou) sau GENRE (din start): al genului, de pildă neur0funk rola de snare într-un kick tăcut, dubt3ch aruncarea în "
+    "ecou sub un sweep. B – D se fac în continuare din A prin regulile comune (B variază, C rulează, D schimbă tonalitatea) "
+    "și apoi prin regulile genului fiecărei piste: half time în D-ul lui p5ydub și neur0funk, hat-uri pe șaisprezecimi, "
+    "snare-uri fantomă, un kick sincopat, acorduri mutate, mai întunecat sau mai luminos, mai mult ecou. Proiectele "
+    "mai vechi se încarcă cu FILL OFF și sună ca înainte."))
 p(T("SLICE ([[FX]] three times) cuts up the sound of hat, percussion, stab and click; never the kick and the sub. "
     "GATE opens and shuts it on a grid from the hit (1/32 to 1/128; RANDOM 0 alternates, more shuts slices at "
     "random). STUTTER records the hit's first slice (1/16 to 1/128) and plays it again and again, fainter each time; "
@@ -927,18 +976,18 @@ p(T("A group on a master: white keys 1 to 6 put tracks on the group (marked G, t
 
 h("d", 3, T("ten genres", "zehn genres", "zece genuri"))
 p(T("Hold [[HOME]] for the list of genres: ro:MINImal, suom1saundi, FRE3tek, schr4nz, p5ydub, neur0funk, fr3i, "
-    "dubt3ch (dub techno: one chord drowned in its echo, 120 BPM), el3ctro (Detroit electro: an 808 in broken "
-    "figures, a staccato bass, a cowbell and a robot, 130 BPM) and 2st3p (UK garage: the two-step swung at 62 %, a "
+    "dubt3ch (dub techno: one chord through a slowly moving resonant filter, drowned in its echo, over vinyl crackle, 120 BPM), el3ctro (Detroit electro: an 808 with a long boom in broken "
+    "figures, a staccato bass, a band-passed cowbell and a robot, 130 BPM) and 2st3p (UK garage: the two-step swung at 62 %, a "
     "gliding bass, organ stabs and chopped vowels, 132 BPM). Any knob scrolls, [[HOME]] takes one, white keys 1 to 10 "
     "take theirs at once; its show plays and a new groove comes in it. Hold [[GLO]] 2 s for one at random.",
     "[[HOME]] halten öffnet die Liste der Genres: ro:MINImal, suom1saundi, FRE3tek, schr4nz, p5ydub, neur0funk, fr3i, "
-    "dubt3ch (Dub Techno: ein Akkord, ertränkt in seinem Echo, 120 BPM), el3ctro (Detroit Electro: eine 808 in "
+    "dubt3ch (Dub Techno: ein Akkord durch ein langsam wanderndes resonantes Filter, ertränkt in seinem Echo, über Vinyl-Knistern, 120 BPM), el3ctro (Detroit Electro: eine 808 in "
     "gebrochenen Figuren, ein Staccato-Bass, Cowbell und Roboter, 130 BPM) und 2st3p (UK Garage: der Two-Step mit 62 % "
     "Swing, ein gleitender Bass, Orgel-Stabs und gechoppte Vokale, 132 BPM). Jeder Regler scrollt, [[HOME]] nimmt eines, "
     "die weißen Tasten 1 bis 10 nehmen ihres direkt; seine Show läuft, und ein neuer Groove kommt darin. [[GLO]] 2 s "
     "halten: eines per Zufall.",
     "Ține [[HOME]] pentru lista genurilor: ro:MINImal, suom1saundi, FRE3tek, schr4nz, p5ydub, neur0funk, fr3i, dubt3ch "
-    "(dub techno: un acord înecat în ecoul lui, 120 BPM), el3ctro (electro din Detroit: un 808 în figuri frânte, un "
+    "(dub techno: un acord printr-un filtru rezonant care se mișcă încet, înecat în ecoul lui, peste pârâit de vinil, 120 BPM), el3ctro (electro din Detroit: un 808 în figuri frânte, un "
     "bas staccato, un talăngă și un robot, 130 BPM) și 2st3p (UK garage: two-step-ul cu swing 62 %, un bas care "
     "alunecă, stab-uri de orgă și vocale tăiate, 132 BPM). Orice buton derulează, [[HOME]] alege, clapele albe 1 – 10 "
     "aleg direct; show-ul lui cântă și vine un groove nou în el. Ține [[GLO]] 2 s pentru unul la întâmplare."))

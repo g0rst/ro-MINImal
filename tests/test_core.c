@@ -2551,6 +2551,129 @@ int main(int argc, char **argv)
         printf("MIDI notes out, 2 s: kick %d sub %d perc %d stab %d click %d\n", on[0], on[1], on[3], on[4], on[5]);
     }
 
+    /* a pattern's own properties (PATTERN, SEQ four times; FILL on TIMING): LENGTH, TRANSP, DENSITY heard in the
+     * notes sent out, FILL ROLL before a chain's turn, the whole kept with the settings (version 25) */
+    {
+        static uint8_t obj[ROMI_OBJ_MAX];
+        uint32_t len;
+        int k, g;
+        int notes[2][ROMI_TRACKS], first[2] = {-99, -99};
+        romi_init(77);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        for (k = 0; k < 4; k++)
+            tap_button(ROMI_B_SEQ);
+        CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_PATTERN, "PATTERN: SEQ four times, page %d", romi_state(ROMI_Q_PAGE));
+        CHECK(romi_project()->pp[0].len == 16 && romi_project()->pp[0].swing == 49 && romi_project()->pp[0].transp == 12 &&
+              romi_project()->pp[0].dens == 64 && romi_project()->pp[0].fill == 1, "PATTERN: the defaults");
+        for (g = 0; g < 2; g++) {               /* TRANSP +5: the same groove, the sub's notes five semitones up */
+            uint32_t pkt;
+            romi_init(77);
+            frame(0);
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            romi_project()->clock_out = 2;
+            romi_project()->pp[0].transp = (uint8_t)(g ? 17 : 12);
+            while (romi_midi_out_pop(&pkt)) ;
+            tap_button(ROMI_B_PLAY);
+            for (k = 0; k < 60; k++) {
+                run(0.017, 0, 0, 0);
+                frame(0);
+                while (romi_midi_out_pop(&pkt))
+                    if ((pkt & 15u) == 9u && (pkt >> 8 & 15u) == ROMI_SUB && first[g] == -99)
+                        first[g] = (int)(pkt >> 16 & 0x7Fu);
+            }
+            tap_button(ROMI_B_PLAY);
+        }
+        CHECK(first[0] > 0 && first[1] == first[0] + 5, "TRANSP: the sub's first note %d, +5: %d", first[0], first[1]);
+        for (g = 0; g < 2; g++) {               /* LENGTH 1: every step plays step 1 (the kick's, on every sixteenth);
+                                                 * DENSITY 0: the quiet hats left out */
+            uint32_t pkt;
+            romi_init(78);
+            frame(0);
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            romi_project()->clock_out = 2;
+            if (g) {
+                romi_project()->pp[0].len = 1;
+                romi_project()->pp[0].dens = 0;
+            }
+            for (k = 0; k < ROMI_TRACKS; k++)
+                notes[g][k] = 0;
+            while (romi_midi_out_pop(&pkt)) ;
+            tap_button(ROMI_B_PLAY);
+            for (k = 0; k < 120; k++) {
+                run(0.017, 0, 0, 0);
+                frame(0);
+                while (romi_midi_out_pop(&pkt))
+                    if ((pkt & 15u) == 9u)
+                        notes[g][pkt >> 8 & 15u]++;
+            }
+            tap_button(ROMI_B_PLAY);
+        }
+        CHECK(notes[1][ROMI_KICK] > 2 * notes[0][ROMI_KICK], "LENGTH 1: kicks %d, as written %d", notes[1][ROMI_KICK],
+              notes[0][ROMI_KICK]);
+        printf("PATTERN: TRANSP +5 sub %d -> %d; LENGTH 1 kicks %d (as written %d)\n", first[0], first[1],
+               notes[1][ROMI_KICK], notes[0][ROMI_KICK]);
+        for (g = 0; g < 2; g++) {               /* FILL ROLL: a chain A-B, the percussion rolls into B */
+            uint32_t pkt;
+            romi_init(79);
+            frame(0);
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            romi_project()->clock_out = 2;
+            romi_project()->chain = 1;
+            romi_project()->pp[0].fill = (uint8_t)(g ? 2 : 0);
+            notes[g][ROMI_PERC] = 0;
+            while (romi_midi_out_pop(&pkt)) ;
+            tap_button(ROMI_B_PLAY);
+            for (k = 0; k < 520; k++) {         /* (four bars at 120 BPM: 8 s) */
+                run(0.017, 0, 0, 0);
+                frame(0);
+                while (romi_midi_out_pop(&pkt))
+                    if ((pkt & 15u) == 9u && (pkt >> 8 & 15u) == ROMI_PERC && romi_state(ROMI_Q_PATTERN) == 0)
+                        notes[g][ROMI_PERC]++;
+            }
+            tap_button(ROMI_B_PLAY);
+        }
+        CHECK(notes[1][ROMI_PERC] >= notes[0][ROMI_PERC] + 3, "FILL ROLL: percussion %d, without %d",
+              notes[1][ROMI_PERC], notes[0][ROMI_PERC]);
+        printf("FILL ROLL: percussion in A %d, without the fill %d\n", notes[1][ROMI_PERC], notes[0][ROMI_PERC]);
+        romi_init(80);                          /* kept: with the settings, loaded back the same */
+        romi_project()->pp[2].len = 7;
+        romi_project()->pp[2].swing = 66;
+        romi_project()->pp[2].transp = 3;
+        romi_project()->pp[2].dens = 100;
+        romi_project()->pp[2].fill = 5;
+        len = romi_store_get(0, obj, sizeof obj);
+        romi_init(81);
+        CHECK(romi_store_set(0, obj, len) == 0 && romi_project()->pp[2].len == 7 && romi_project()->pp[2].swing == 66 &&
+              romi_project()->pp[2].transp == 3 && romi_project()->pp[2].dens == 100 && romi_project()->pp[2].fill == 5,
+              "PATTERN: kept with the settings");
+    }
+
+    /* B, C and D by the common rules and the genre's own (genre_var): in each genre (fr3i aside) B..D differ from A */
+    {
+        int g, k, changed = 0;
+        for (g = 0; g < 10; g++) {
+            romi_project_t *p;
+            if (g == 6)
+                continue;
+            romi_init(300 + g);
+            frame(0);
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            if (g != romi_project()->style) {
+                pick_genre(g);
+                for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            }
+            p = romi_project();
+            CHECK(p->style == g, "genre rules: style %d for %d", p->style, g);
+            for (k = 1; k < 4; k++)
+                if (memcmp(&p->pat[k], &p->pat[0], sizeof p->pat[0]))
+                    break;
+            CHECK(k < 4, "genre %d: B..D all as A", g);
+            changed++;
+        }
+        printf("B, C, D: made by the rules of %d genres\n", changed);
+    }
+
     /* PERFORM (SEL held + white keys 5..8, while held): TAPE STOP slows the whole to a halt in about a beat, SWEEP
      * closes a low-pass, FREEZE holds the reverb, THROW sends everything into the echo; let go, back as it was */
     {
