@@ -85,3 +85,26 @@ expect bpm 123
 reboot
 wait 600
 expect bpm 127
+# backup and restore over USB: the eight slots, all or nothing. A backup, a new tempo saved, the backup put back:
+# the tempo of the backup; a damaged backup changes nothing
+wait 2500
+backup out:projects.romi
+turn K1 3
+wait 30
+tap SAVE
+wait 50
+expect bpm 130
+restore out:projects.romi
+wait 600
+expect restore_rc 0
+expect bpm 127
+expect slots 3
+backup_damage out:projects.romi
+wait 2500
+turn K1 2
+wait 30
+tap SAVE
+wait 50
+restore out:projects.romi
+wait 600
+expect bpm 129

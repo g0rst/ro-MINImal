@@ -48,9 +48,12 @@ _Static_assert(APP_STORE_POOL_BASE == 0xB1000u && APP_STORE_POOL_BASE + APP_STOR
                APP_STORE_POOL_N >= ROMI_SLOTS + 2u, "flash map: the slots' pool is ro:MINImal's window, no more, two spare");
 _Static_assert(ROMI_BLOB_MAX <= PLAT_STORE_MAX, "a slot fits a store object");
 
-static uint8_t prj_buf[ROMI_BLOB_MAX];
+uint8_t romi_io_buf[ROMI_BLOB_MAX] __attribute__((aligned(4)));   /* a slot's bytes (main loop only; a restore
+                                                                   * borrows it: APP_BACKUP_BUF) */
+#define prj_buf romi_io_buf
 static uint32_t slot_gen;                           /* the newest save's count (in its slot's header) */
 static int slot_cur = -1;                           /* the slot loaded, -1 none yet */
+static int save_held;                               /* a backup streams: no saving meanwhile */
 /* the core's objects (0 the settings, 1..4 patterns A..D) as the platform's */
 static const uint8_t PLAT_OBJ[ROMI_NOBJ] = {OBJ_SETTINGS, OBJ_PAT_A, OBJ_PAT_B, OBJ_PAT_C, OBJ_PAT_D};
 
@@ -89,11 +92,12 @@ static int slot_save(int n)
     return 0;
 }
 
-void app_init(void)
+/* power-on, and after a restore: the slots as the flash holds them, the newest loaded */
+static void slots_load(void)
 {
     int n, k, best = -1;
     uint32_t used = 0, gen, st, bpm, best_gen = 0;
-    romi_init(plat_ticks24() ^ 0x524F4D49u);
+    slot_cur = -1;
     for (k = 0; k < ROMI_SLOTS; k++) {              /* the slots: which hold a project, the newest */
         n = plat_store_load(OBJ_SLOT1 + (uint32_t)k, prj_buf, sizeof prj_buf);
         if (n <= 0 || romi_blob_head(prj_buf, (uint32_t)n, &gen, &st, &bpm))
@@ -122,6 +126,31 @@ void app_init(void)
         }
     }
     romi_slots(used, slot_cur);
+}
+
+void app_init(void)
+{
+    romi_init(plat_ticks24() ^ 0x524F4D49u);
+    slots_load();
+}
+
+/* backup and restore (base/device/backup.c) */
+int app_backup_playing(void) { return romi_state(ROMI_Q_PLAYING); }
+void app_backup_flush(void)                         /* a backup starts: what is not saved yet, saved */
+{
+    if (romi_state(ROMI_Q_UNSAVED) || slot_cur < 0) {
+        if (slot_cur < 0)
+            slot_cur = 0;
+        if (slot_save(slot_cur) == 0)
+            romi_slots(romi_slots_used(), slot_cur);
+    }
+}
+void app_backup_hold(int on) { save_held = on; }
+void app_backup_restored(void)                      /* everything from the flash again, as at power-on */
+{
+    romi_init(plat_ticks24() ^ 0x524F4D49u);
+    slots_load();
+    romi_message("RESTORED", "8 PROJECTS");
 }
 
 /* --------------------------------------------------------------------- UI --- */
@@ -153,8 +182,8 @@ void app_frame(void)
     uint32_t dirty, s, mask;
     int failed = 0;
     input();
-    mask = romi_save_wanted();                       /* something changed: the project into its slot (one write;
-                                                      * it holds the sound for a moment) */
+    mask = save_held ? 0u : romi_save_wanted();      /* something changed: the project into its slot (one write;
+                                                      * it holds the sound for a moment; not while a backup streams) */
     if (mask) {
         if (slot_cur < 0)
             slot_cur = 0;
@@ -165,7 +194,7 @@ void app_frame(void)
     if (failed)
         romi_message("SAVE", "FAILED");
     {                                                /* SAVE held + a white key: another slot */
-        int want = romi_slot_want();
+        int want = save_held ? -1 : romi_slot_want();
         if (want >= 0) {
             int n = want & 0xFF, ok;
             if (want & 0x100) {                      /* an empty one: the project saved into it, on in it */

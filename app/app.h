@@ -49,6 +49,14 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PAT_A, OBJ_PAT_B, OBJ_PAT_C, OBJ_PAT_D, OBJ_
 #define APP_STORE_POOL_OBJ0 OBJ_SLOT1
 #define APP_STORE_POOL_OBJN 8u
 
+/* backup and restore over USB (fm1.toml backup = true: base/device/backup.c, base/web/backup, base/tools/fm1_backup.py):
+ * the eight slots, all or nothing; never the panel's calibration (the unit's own). The file: "RMBK", version 1 */
+#define APP_BACKUP_OBJS {OBJ_SLOT1, OBJ_SLOT2, OBJ_SLOT3, OBJ_SLOT4, OBJ_SLOT5, OBJ_SLOT6, OBJ_SLOT7, OBJ_SLOT8}
+#define APP_BACKUP_MAGIC 0x4B424D52u     /* "RMBK" */
+#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_WHAT "replaces all 8 projects"
+#define APP_BACKUP_BUF romi_io_buf      /* app.c's slot buffer, lent to a restore */
+
 /* the contract: the platform calls these */
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

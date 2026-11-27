@@ -463,6 +463,14 @@ kostet nie das Projekt). Beim Einschalten wird der Platz mit dem höchsten Zähl
 und Pattern A–D je als Sektorpaar) wird beim ersten Start einmal gelesen und als Platz 1 gesichert, danach nie mehr
 geschrieben; ihre Sektoren nimmt der Pool. Das Fenster ist dasselbe wie vorher, nichts außerhalb.
 
+**Backup über USB:** Die acht Projektplätze lassen sich am Computer sichern und zurückspielen, alles oder nichts
+(fm1-base `backup = true`, `base/device/backup.c`). Im Browser (Chrome oder Edge, auch am Mac):
+https://g0rst.github.io/ro-MINImal/backup/, oder im Terminal `python3 base/tools/fm1_backup.py`. Die Datei heißt
+`ro:MINImal-DATUM.romi` (Kennung „RMBK“, Version 1). Eine Sicherung läuft auch beim Spielen (Ungesichertes wird
+vorher gesichert, solange sie läuft wird nicht gespeichert); Zurückspielen nur gestoppt, das FM-1 fragt am Display
+(SEL ja, HOME nein), prüft alles vorher und lädt danach den zuletzt gesicherten Platz. Eine beschädigte Datei ändert
+nichts. Für ein Abbild des ganzen Flash (Firmware, Kalibrierung, alles) bleibt M-Flasher.
+
 Die Objekte liegen im Flash bei `0xB1000–0xBAFFF`: auf dem FM-1 im Datenbereich von fm1-base, auf dem SMK-37 im
 Fenster, das das Porting-Playbook für zusätzliche Objekte vorsieht. Keins berührt die Bereiche, die auf einem der
 beiden Geräte geschützt sind (Bootloader, Bluetooth, Werkskalibrierung, Werksressourcen, Schlüssel). `app/app.c`

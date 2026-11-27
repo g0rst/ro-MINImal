@@ -160,6 +160,7 @@ jobs:
           cp docs/neur0funk.html _site/neur0funk.html
           cp docs/p5ydub.html _site/p5ydub.html
           cp docs/index.html _site/testseite.html
+          python3 -c "import sys, pathlib; sys.path.insert(0, 'base/tools'); import make_site; [(pathlib.Path('_site') / k).parent.mkdir(parents=True, exist_ok=True) or (pathlib.Path('_site') / k).write_text(v, encoding='utf-8') for k, v in make_site.tool_pages('app').items()]"   # backup/index.html: the eight slots over USB
           cp dist/rominimal.fwsc dist/firmware.json _site/
           cp dist-suomi/suom1saundi.fwsc _site/
           cp dist-suomi/firmware.json _site/firmware-suom1saundi.json

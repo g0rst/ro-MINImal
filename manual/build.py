@@ -863,6 +863,17 @@ p(T("Eight projects: hold [[SAVE]] and the page PROJECTS shows the slots on whit
     "acela (apăsarea pe [[SAVE]] l-a salvat deja pe cel de acum; un groove care cântă continuă în cel nou, de la "
     "început). Pe un loc gol, proiectul de acum e salvat și acolo și lucrezi mai departe în el: salvează ca. La "
     "pornire revine locul salvat ultimul."))
+p(T("All eight onto a computer and back: the page Projekte sichern on the project site (Chrome or Edge, a Mac too) "
+    "or base/tools/fm1_backup.py makes a .romi file over USB, even while playing. Putting one back works stopped only: "
+    "the FM-1 asks on its screen ([[SEL]] yes, [[HOME]] no) and checks everything first; a damaged file changes nothing.",
+    "Alle acht auf den Computer und zurück: die Seite „Projekte sichern“ auf der Projektseite (Chrome oder Edge, auch am "
+    "Mac) oder base/tools/fm1_backup.py macht über USB eine .romi-Datei, auch während es spielt. Zurückspielen geht nur "
+    "gestoppt: Das FM-1 fragt am Display ([[SEL]] ja, [[HOME]] nein) und prüft vorher alles; eine beschädigte Datei "
+    "ändert nichts.",
+    "Toate opt pe calculator și înapoi: pagina „Projekte sichern” de pe site-ul proiectului (Chrome sau Edge, și pe "
+    "Mac) sau base/tools/fm1_backup.py face prin USB un fișier .romi, chiar în timp ce cântă. Readucerea merge doar "
+    "oprit: FM-1 întreabă pe ecran ([[SEL]] da, [[HOME]] nu) și verifică totul înainte; un fișier stricat nu schimbă "
+    "nimic."))
 
 h("d", 2, T("the mixer", "der mixer", "mixerul"))
 p(T("Hold [[ENV]] for 0.6 s, in every style: the screen becomes a mixer. Six channels side by side, each a fader "
