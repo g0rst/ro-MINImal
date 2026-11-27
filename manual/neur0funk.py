@@ -29,8 +29,8 @@ UI = {
     "sub": L(f"neurofunk · drum &amp; bass · {ST['bpm']} bpm · der sechste stil in ro:MINImal",
              f"neurofunk · drum &amp; bass · {ST['bpm']} bpm · the sixth style inside ro:MINImal"),
     "toc": L("inhalt", "contents"),
-    "emu": L("▶ im fm-1-emulator: HOME 2 s, GLO 2 s, HOME 2 s halten",
-             "▶ in the fm-1 emulator: hold HOME 2 s, GLO 2 s, HOME 2 s"),
+    "emu": L("▶ im fm-1-emulator: HOME halten, neur0funk wählen",
+             "▶ in the fm-1 emulator: hold HOME, choose neur0funk"),
     "greet": L("Für alle, die bei 174 noch rechnen können. <b>Messung beendet. Bass läuft.</b>",
                "For everyone who can still count at 174. <b>Measurement over. Bass running.</b>"),
     "th_track": L(["taste", "spur", "rolle"], ["key", "track", "role"]),
@@ -96,10 +96,8 @@ sec("Musiktheorie, kurz", "Theory, briefly",
               "minor third and the octave the movement.")]))
 
 sec("Rein und raus", "In and out",
-    ("ol", [L("Nur aus <b>schr4nz</b>: dort <b>HOME</b> 2 Sekunden halten. (schr4nz erreicht man aus FRE3tek mit GLO, "
-              "FRE3tek aus ro:MINImal mit HOME.)",
-              "Only from <b>schr4nz</b>: there, hold <b>HOME</b> for 2 seconds. (schr4nz is GLO from FRE3tek, FRE3tek is "
-              "HOME from ro:MINImal.)"),
+    ("ol", [L("<b>HOME</b> 0,6 Sekunden halten: die Genre-Liste. Mit einem Regler auf <b>neur0funk</b> scrollen und HOME drücken (oder gleich die weiße Taste 6). <b>GLO</b> 2 Sekunden halten springt in ein zufälliges Genre, vielleicht dieses.",
+              "Hold <b>HOME</b> 0.6 seconds: the list of genres. Scroll to <b>neur0funk</b> with any knob and press HOME (or white key 6 straight away). Hold <b>GLO</b> 2 seconds for a genre at random, maybe this one."),
             L("Die Röhre zieht sich zusammen. Ein Oszilloskop: Ein reiner Sinus, eine zweite Welle schwebt dazu, beide "
               "verbiegen sich zum Reese, Bildzeilen rutschen weg, Linien blitzen Magenta und Cyan. Dann kommt der Name "
               "Buchstabe für Buchstabe, in Farben zerlegt, und rastet ein, die 0 giftgrün.",
@@ -107,8 +105,8 @@ sec("Rein und raus", "In and out",
               "rows of the picture slip, lines flash magenta and cyan. Then the name comes letter by letter, split into "
               "colours, and locks, its 0 toxic green."),
             L("Neuer Groove in neur0funk.", "A new groove in neur0funk."),
-            L("<b>GLO</b> 2 Sekunden: zurück zu schr4nz. <b>HOME</b> 2 Sekunden: heim zu ro:MINImal. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
-              "Hold <b>GLO</b> 2 seconds: back to schr4nz. Hold <b>HOME</b> 2 seconds: home to ro:MINImal. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
+            L("Hinaus genauso: HOME halten und ein anderes Genre wählen, oder GLO 2 Sekunden halten für eines per Zufall. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
+              "Out the same way: hold HOME and choose another genre, or hold GLO 2 seconds for one at random. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
 
 sec("Warnung", "Warning",
     ("ul", [L("Neu. Lief bisher nur im Simulator.", "New. Has run in the simulator only."),

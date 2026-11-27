@@ -28,7 +28,7 @@ UI = {
     "sub": L(f"free tekno · acid · mental · tribe · {ST['bpm']} bpm · ein versuch in ro:MINImal",
              f"free tekno · acid · mental · tribe · {ST['bpm']} bpm · an experiment inside ro:MINImal"),
     "toc": L("inhalt", "contents"),
-    "emu": L("▶ im fm-1-emulator: ro:MINImal laden, HOME 2 s halten", "▶ in the fm-1 emulator: load ro:MINImal, hold HOME 2 s"),
+    "emu": L("▶ im fm-1-emulator: HOME halten, FRE3tek wählen", "▶ in the fm-1 emulator: hold HOME, choose FRE3tek"),
     "greet": L("Respekt an alle Soundsystems, die Leute an den Reglern und die, die bis zum Morgen tanzen. "
                "<b>Free all Anarchists!</b>",
                "Respect to every sound system, the people at the faders and those who dance till the morning. "
@@ -69,19 +69,15 @@ sec("Was das ist", "What it is",
                "An experiment, not a product. Should the FM-1 run short of time, it goes along with suom1saundi.")))
 
 sec("Rein und raus", "In and out",
-    ("ol", [L("<b>HOME</b> 2 Sekunden halten. Ein kurzer Tipp blättert wie immer die Seiten, kürzer gehalten passiert nichts.",
-              "Hold <b>HOME</b> for 2 seconds. A short tap turns the pages as ever; a shorter hold does nothing."),
+    ("ol", [L("<b>HOME</b> 0,6 Sekunden halten: die Genre-Liste. Mit einem Regler auf <b>FRE3tek</b> scrollen und HOME drücken (oder gleich die weiße Taste 3). <b>GLO</b> 2 Sekunden halten springt in ein zufälliges Genre, vielleicht dieses.",
+              "Hold <b>HOME</b> 0.6 seconds: the list of genres. Scroll to <b>FRE3tek</b> with any knob and press HOME (or white key 3 straight away). Hold <b>GLO</b> 2 seconds for a genre at random, maybe this one."),
             L("Das Bild zieht sich zusammen wie eine alte Röhre, die Musik schmatzt weg. Eine Boxenwand pumpt viermal im Takt, "
               "dann knallt der Name rein, die 3 in Dunkelrot.",
               "The picture collapses like an old tube, the music smacks out. A wall of speakers pumps four times, then the name "
               "slams in, its 3 dark red."),
             L("Neuer Groove in FRE3tek. Die Musik startet mit dem Überblenden von vorn.", "A new groove in FRE3tek. The music starts again with the fade."),
-            L("<b>HOME</b> 2 Sekunden halten: heim zu ro:MINImal. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
-              "Hold <b>HOME</b> 2 seconds: home to ro:MINImal. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres."),
-            L("<b>GLO</b> 2 Sekunden halten, nur hier in FRE3tek: weiter zu <b>schr4nz</b>, Schranz mit Gasmaske "
-              "(eigenes Handbuch). Dort führt GLO halten zurück hierher, HOME halten heim.",
-              "Hold <b>GLO</b> 2 seconds, only here in FRE3tek: on to <b>schr4nz</b>, Schranz in a gas mask (a manual "
-              "of its own). There, holding GLO comes back here, holding HOME goes home.")]))
+            L("Hinaus genauso: HOME halten und ein anderes Genre wählen, oder GLO 2 Sekunden halten für eines per Zufall. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
+              "Out the same way: hold HOME and choose another genre, or hold GLO 2 seconds for one at random. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
 
 sec("Warnung", "Warning",
     ("ul", [L("Lief bisher nur im Simulator und Emulator, <b>nicht auf einem echten FM-1</b>.", "Has run in the simulator and emulator only, <b>not on a real FM-1</b>."),

@@ -156,6 +156,7 @@ static struct {
     uint8_t sel_used;                   /* track keys were pressed while SEL was held */
     uint32_t new_t;                     /* NEW went down (0: not held, or its hold already acted) */
     uint32_t clr_t;                     /* CLEAR went down (held 2 s: fr3i) */
+    uint8_t pick, pick_cur;             /* HOME held: the genres to choose from, open; the one the cursor is on */
     uint32_t save_dn;                   /* SAVE went down (held: the slots page after 0.3 s) */
     int16_t slot_req;                   /* SAVE held + a white key: the slot asked for (| 0x100: save into it), -1 */
     int8_t slot_cur;                    /* the slot loaded, -1 none */
@@ -4877,6 +4878,31 @@ void romi_draw(uint16_t *px, int strip)
         draw_flyin(f - CRT_FRAMES);
 }
 
+/* HOME held: the seven genres, each in its colour, the cursor on one; the one playing marked */
+static void draw_pick(void)
+{
+    static const char *const GN[7] = {"RO:MINIMAL", "SUOM1SAUNDI", "FRE3TEK", "SCHR4NZ", "P5YDUB", "NEUR0FUNK", "FR3I"};
+    static const char *const GS_[7] = {"ROMINIMAL, MICROHOUSE", "SUOMISAUNDI, PSYTRANCE", "FREE TEKNO", "SCHRANZ",
+                                       "PSYTRANCE + DUB", "NEUROFUNK, D&B", "EMPTY, ALL GENRES"};
+    int k;
+    text(4, 30, "GENRE", C_FG, 2);
+    text(236 - text_w("HOME: GO", 1), 34, "HOME: GO", C_MID, 1);
+    for (k = 0; k < 7; k++) {
+        int y = 54 + k * 25, on = k == (int)R.pick_cur;
+        uint16_t c = k == 6 ? RGB(176, 124, 255) : FR_GC[k];
+        char nb[2];
+        nb[0] = (char)('1' + k);
+        nb[1] = 0;
+        rect(4, y - 3, 232, 23, on ? C_LINE : C_BG);
+        rect(8, y, 16, 16, c);
+        text(12, y + 4, nb, 0x0000u, 1);
+        text(32, y, GN[k], on ? C_FG : C_MID, 1);
+        text(32, y + 9, GS_[k], on ? c : C_DIM, 1);
+        if (k == (int)R.prj.style)
+            text(222, y + 4, "<", C_ACC, 1);
+    }
+}
+
 /* SAVE held: the project slots, a white key each: its genre in its colour, its tempo; the one loaded marked */
 static void draw_slots(void)
 {
@@ -5028,6 +5054,10 @@ static void draw_main(uint16_t *px, int strip)
     }
     if (R.slot_show) {
         draw_slots();
+        return;
+    }
+    if (R.pick) {
+        draw_pick();
         return;
     }
 
@@ -5512,6 +5542,20 @@ static void show_tick(uint32_t now_ms)
     R.shown_at = R.shown;
 }
 
+/* into genre `to` with its show (0..5 a genre, 6 fr3i: an empty project); at the show's end the style changes */
+static void show_to(int to, uint32_t now_ms)
+{
+    static const uint8_t UFO_OF[7] = {2, 1, 3, 4, 5, 6, 7};   /* each genre's show: the fly-in, the UFO, the speakers,
+                                                                * the gas mask, the Om, the oscilloscope, the lanes */
+    R.show_to = (uint8_t)to;
+    R.ufo = UFO_OF[to % 7];
+    R.ufo_t = R.ufo_ms = now_ms;
+    R.ufo_f = 0;
+    R.jg_want = JG_OF(R.ufo);
+    R.mus_on = 0;                       /* the music goes with the picture */
+    R.dirty |= STRIP_ALL;
+}
+
 void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uint32_t now_ms)
 {
     static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
@@ -5645,52 +5689,29 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.dirty |= STRIP_ALL;
         }
     }
-    if (pressed & 1u << ROMI_B_GLO)     /* GLO the same: a tap turns its pages, a hold changes the style */
+    if (pressed & 1u << ROMI_B_GLO)     /* GLO: a tap turns its pages, held 2 s a genre at random */
         R.glo_t = now_ms ? now_ms : 1u;
     if (R.glo_t && (buttons & 1u << ROMI_B_GLO) && now_ms - R.glo_t >= 2000u) {   /* (2 s: not by chance) */
         R.glo_t = 0;
         R.glo_held = 1;
-        if (ROMI_SUOMI) {               /* the other style, with its show: ro:MINImal and suom1saundi one to the other,
-                                         * FRE3tek and schr4nz one to the other (schr4nz only from FRE3tek, suom1saundi
-                                         * only from ro:MINImal) */
-            R.ufo = FREI ? 2u : NEU ? 4u : SCH ? 3u : TEK ? 4u : SUOMI || PSY ? 2u : 1u;
-            R.show_to = FREI ? 0u : NEU ? 3u : SCH ? 2u : TEK ? 3u : SUOMI || PSY ? 0u : 1u;   /* (fr3i: home) */   /* (neur0funk: back to schr4nz) */   /* (psydub: GLO held goes home too) */
-            R.ufo_t = R.ufo_ms = now_ms;
-            R.ufo_f = 0;
-            R.jg_want = JG_OF(R.ufo);
-            R.mus_on = 0;               /* the music goes with the picture */
-            R.dirty |= STRIP_ALL;
+        if (ROMI_SUOMI && !R.mixer) {   /* one of the six genres, not this one (fr3i: only by choice) */
+            uint32_t to = urand(5u);
+            if ((int)to >= (FREI ? 6 : (int)STYLE))
+                to += FREI ? 0u : 1u;
+            if (FREI)
+                to = urand(6u);
+            R.pick = 0;
+            show_to((int)to, now_ms);
         }
     }
-    if (pressed & 1u << ROMI_B_HOME)    /* HOME the same: a tap turns its pages, held 2 s FRE3tek (and back) */
+    if (pressed & 1u << ROMI_B_HOME)    /* HOME: a tap turns its pages, held 0.6 s the genres to choose from */
         R.home_t = now_ms ? now_ms : 1u;
-    if (R.home_t && (buttons & 1u << ROMI_B_HOME) && now_ms - R.home_t >= 2000u) {
+    if (R.home_t && (buttons & 1u << ROMI_B_HOME) && now_ms - R.home_t >= 600u && !R.pick) {
         R.home_t = 0;
         R.home_held = 1;
-        if (ROMI_SUOMI) {
-            if (FREI) {                 /* fr3i: home to ro:MINImal */
-                R.show_to = 0;
-                R.ufo = 2;
-            } else if (SCH) {           /* schr4nz: on into neur0funk */
-                R.show_to = 5;
-                R.ufo = 6;
-            } else if (TEKV) {          /* FRE3tek or neur0funk: home to ro:MINImal */
-                R.show_to = 0;
-                R.ufo = 2;
-            } else if (PSY) {           /* psydub: back to suom1saundi, where it came from */
-                R.show_to = 1;
-                R.ufo = 1;
-            } else if (SUOMI) {         /* suom1saundi: into psydub */
-                R.show_to = 4;
-                R.ufo = 5;
-            } else {                    /* ro:MINImal: into FRE3tek */
-                R.show_to = 2;
-                R.ufo = 3;
-            }
-            R.ufo_t = R.ufo_ms = now_ms;
-            R.ufo_f = 0;
-            R.jg_want = JG_OF(R.ufo);
-            R.mus_on = 0;
+        if (ROMI_SUOMI && !R.mixer && !R.ufo) {
+            R.pick = 1;
+            R.pick_cur = R.prj.style;
             R.dirty |= STRIP_ALL;
         }
     }
@@ -5749,6 +5770,34 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         } else {
             show_tick(now_ms);
         }
+        return;
+    }
+    if (R.pick) {                       /* the genres: any knob scrolls, HOME (or SEL) takes the one marked, white keys
+                                         * 1..7 one at once; any other button: back, nothing changed */
+        int d = 0, take = -1;
+        uint32_t k;
+        for (k = 0; k < ROMI_NE; k++)
+            d += enc[k];
+        if (d) {
+            R.pick_cur = (uint8_t)(((int)R.pick_cur + (d > 0 ? 1 : -1) + 7) % 7);
+            R.dirty |= STRIP_ALL;
+        }
+        for (k = 0; k < 7; k++)
+            if (kdown >> WK[k] & 1u)
+                take = (int)k;
+        if ((pressed & (1u << ROMI_B_HOME | 1u << ROMI_B_SEL)) && take < 0)
+            take = R.pick_cur;
+        if (take >= 0) {
+            R.pick = 0;
+            if (take != (int)R.prj.style || take == 6)
+                show_to(take, now_ms);  /* (fr3i again: a new empty one) */
+            R.dirty |= STRIP_ALL;
+        } else if (pressed & ~(1u << ROMI_B_HOME | 1u << ROMI_B_SEL)) {
+            R.pick = 0;
+            R.dirty |= STRIP_ALL;
+        }
+        R.btn = buttons;
+        R.keys = keys;
         return;
     }
     {                                   /* a touch: a button, a key, a knob; it wakes the screen and still acts */
@@ -6018,13 +6067,7 @@ mixer_pre:
     if (ROMI_SUOMI && R.clr_t && now_ms - R.clr_t >= 2000u) {   /* CLEAR held 2 s, in any style: fr3i, an empty project
                                                                  * beyond the genres, with its show */
         R.clr_t = 0;
-        R.ufo = 7;
-        R.show_to = 6;
-        R.ufo_t = R.ufo_ms = now_ms;
-        R.ufo_f = 0;
-        R.jg_want = JG_OF(R.ufo);
-        R.mus_on = 0;
-        R.dirty |= STRIP_ALL;
+        show_to(6, now_ms);
     }
     if (R.new_t && (R.keys_mode || !(keys >> 22 & 1u)))   /* NEW let go (black key 10: key 22) */
         R.new_t = 0;
@@ -6369,6 +6412,12 @@ void romi_lights(uint32_t *buttons, uint32_t *keys, uint32_t *dim_buttons, uint3
         }
         if (R.mx_grp)
             k |= 1u << BK[6];
+    } else if (R.pick) {                /* the genres: white keys 1..7, the cursor's bright */
+        for (i = 0; i < 7; i++)
+            if (i == R.pick_cur)
+                k |= 1u << WK[i];
+            else
+                dk |= 1u << WK[i];
     } else if (R.slot_show) {           /* the slots: used ones lit, the loaded one blinking with the beat */
         for (i = 0; i < ROMI_SLOTS; i++)
             if ((int)i == R.slot_cur)

@@ -59,13 +59,23 @@ static void write_screen(const char *path)
     fclose(f);
 }
 
-/* GLO held 2 s: the other style, after its show */
+/* HOME held 0.6 s: the genres; a white key takes one (its show starts) */
+static void pick_genre(int to)
+{
+    static const uint8_t WKS[7] = {0, 2, 4, 6, 7, 9, 11};
+    int k;
+    held_b |= 1u << ROMI_B_HOME;
+    for (k = 0; k < 40; k++) frame(0);
+    held_b &= ~(1u << ROMI_B_HOME);
+    frame(0);
+    tap_key(WKS[to]);
+}
+
+/* the other of ro:MINImal and suom1saundi, after its show */
 static void secret(void)
 {
     int k;
-    held_b |= 1u << ROMI_B_GLO;
-    for (k = 0; k < 120; k++) frame(0);
-    held_b &= ~(1u << ROMI_B_GLO);
+    pick_genre(romi_project()->style ? 0 : 1);
     for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
 }
 
@@ -1531,9 +1541,7 @@ int main(int argc, char **argv)
         CHECK(!romi_state(ROMI_Q_UFO) && romi_project()->style == ROMI_START_STYLE && romi_state(ROMI_Q_PAGE) == ROMI_PG_GLOBAL,
               "GLO held 1 s: ufo %d page %d", romi_state(ROMI_Q_UFO), romi_state(ROMI_Q_PAGE));
         for (m = 1; m <= 2; m++) {
-            held_b |= 1u << ROMI_B_GLO;
-            for (k = 0; k < 120; k++) frame(0);
-            held_b &= ~(1u << ROMI_B_GLO);
+            pick_genre(m == 1 ? 1 : 0);
             CHECK(romi_state(ROMI_Q_UFO) == m, "GLO held 2 s: show %d, not %d", romi_state(ROMI_Q_UFO), m);
             for (f = 0, e = 0.0, mid = 0.0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
                 romi_input(held_b, held_k, (const int32_t[ROMI_NE]){0}, now_ms);
@@ -1569,9 +1577,7 @@ int main(int argc, char **argv)
             CHECK(romi_project()->style == (m == 1) && romi_state(ROMI_Q_PAGE) == ROMI_PG_GLOBAL,
                   "after show %d: style %d page %d", m, romi_project()->style, romi_state(ROMI_Q_PAGE));
         }
-        held_b |= 1u << ROMI_B_GLO;
-        for (k = 0; k < 120; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_GLO);
+        pick_genre(1);
         frame(0); frame(0);
         tap_key(3);                     /* a touch: straight to the end */
         CHECK(!romi_state(ROMI_Q_UFO) && romi_project()->style == 1, "show skipped: %d style %d",
@@ -1585,9 +1591,7 @@ int main(int argc, char **argv)
         int k, pics = 0, ms;
         romi_init(91);
         for (k = 0; k < 10; k++) frame(0);
-        held_b |= 1u << ROMI_B_HOME;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_HOME);
+        pick_genre(2);
         CHECK(romi_state(ROMI_Q_UFO) == 3, "HOME held: show %d", romi_state(ROMI_Q_UFO));
         for (ms = 0; ms < 120000 && romi_state(ROMI_Q_UFO); ms++) {
             romi_input(held_b, held_k, (const int32_t[ROMI_NE]){0}, now_ms);
@@ -1657,9 +1661,7 @@ int main(int argc, char **argv)
         CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_ENGINE && !romi_state(ROMI_Q_UFO), "HOME tap: page %d",
               romi_state(ROMI_Q_PAGE));
         tap_button(ROMI_B_HOME);
-        held_b |= 1u << ROMI_B_HOME;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_HOME);
+        pick_genre(2);
         CHECK(romi_state(ROMI_Q_UFO) == 3, "HOME held: no FRE3tek show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
             frame(0);
@@ -1690,9 +1692,7 @@ int main(int argc, char **argv)
 
         /* schr4nz: GLO held 2 s in FRE3tek (and only there): stripes, a gas mask breathing, the name pressed down;
          * Schranz at 150, G minor, KICK RUMBLE HAT METAL CLAP ALARM. GLO held again: back to FRE3tek */
-        held_b |= 1u << ROMI_B_GLO;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_GLO);
+        pick_genre(3);
         CHECK(romi_state(ROMI_Q_UFO) == 4, "GLO held in FRE3tek: no schr4nz show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
             frame(0);
@@ -1734,9 +1734,7 @@ int main(int argc, char **argv)
         /* neur0funk: HOME held 2 s in schr4nz: an oscilloscope, a sine beating into a reese, glitches, the name
          * coming in letter by letter; drum & bass at 174, F minor: KICK REESE HAT SNARE STAB RISER; the two-step,
          * the snare on two and four. GLO held: back to schr4nz */
-        held_b |= 1u << ROMI_B_HOME;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_HOME);
+        pick_genre(5);
         CHECK(romi_state(ROMI_Q_UFO) == 6, "HOME held in schr4nz: no neur0funk show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
             frame(0);
@@ -1774,22 +1772,16 @@ int main(int argc, char **argv)
         run(4.0, 0, &peak, &rms);
         printf("neur0funk: peak %.3f rms %.3f\n", peak, rms);
         CHECK(peak > 0.2 && peak < 1.01 && rms > 0.03, "neur0funk sound: peak %g rms %g", peak, rms);
-        held_b |= 1u << ROMI_B_GLO;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_GLO);
+        pick_genre(3);
         CHECK(romi_state(ROMI_Q_UFO) == 4, "GLO held in neur0funk: back with schr4nz's show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) frame(0);
         CHECK(romi_project()->style == 3, "back from neur0funk: style %d", romi_project()->style);
-        held_b |= 1u << ROMI_B_GLO;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_GLO);
+        pick_genre(2);
         CHECK(romi_state(ROMI_Q_UFO) == 3, "GLO held in schr4nz: back with FRE3tek's show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) frame(0);
         CHECK(romi_project()->style == 2, "back from schr4nz: style %d", romi_project()->style);
 
-        held_b |= 1u << ROMI_B_HOME;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_HOME);
+        pick_genre(0);
         CHECK(romi_state(ROMI_Q_UFO) == 2, "HOME held in FRE3tek: back with the fly-in (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) frame(0);
         CHECK(romi_project()->style == 0, "back from FRE3tek: style %d", romi_project()->style);
@@ -1804,14 +1796,10 @@ int main(int argc, char **argv)
         romi_init(160);
         frame(0);
         tap_key(3);                                 /* (the intro away) */
-        held_b |= 1u << ROMI_B_GLO;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_GLO);
+        pick_genre(1);
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) frame(0);
         CHECK(romi_project()->style == 1, "psydub test: suom1saundi first (style %d)", romi_project()->style);
-        held_b |= 1u << ROMI_B_HOME;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_HOME);
+        pick_genre(4);
         CHECK(romi_state(ROMI_Q_UFO) == 5, "HOME held in suom1saundi: no psydub show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
             frame(0);
@@ -1845,9 +1833,7 @@ int main(int argc, char **argv)
         printf("psydub: peak %.3f rms %.3f\n", peak, rms);
         CHECK(peak > 0.15 && peak < 1.01 && rms > 0.02, "psydub sound: peak %g rms %g", peak, rms);
         tap_button(ROMI_B_PLAY);
-        held_b |= 1u << ROMI_B_HOME;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_HOME);
+        pick_genre(1);
         CHECK(romi_state(ROMI_Q_UFO) == 1, "HOME held in psydub: back with suom1saundi's show (%d)", romi_state(ROMI_Q_UFO));
         for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) frame(0);
         CHECK(romi_project()->style == 1, "back from psydub: style %d", romi_project()->style);
@@ -2404,12 +2390,49 @@ int main(int argc, char **argv)
         /* GLO held: home */
         frame(0);
         for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
-        held_b |= 1u << ROMI_B_GLO;
-        for (k = 0; k < 125; k++) frame(0);
-        held_b &= ~(1u << ROMI_B_GLO);
+        pick_genre(0);
         CHECK(romi_state(ROMI_Q_UFO) == 2, "fr3i: GLO held: show %d", romi_state(ROMI_Q_UFO));
         for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
         CHECK(romi_project()->style == 0, "fr3i: GLO held: style %d", romi_project()->style);
+    }
+
+    /* the genres (HOME held 0.6 s): a knob scrolls, HOME takes the one marked, any other button closes; GLO held 2 s:
+     * one at random, never the one playing */
+    {
+        int k, i, seen = 0;
+        romi_init(170);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        held_b |= 1u << ROMI_B_HOME;
+        for (k = 0; k < 40; k++) frame(0);
+        held_b &= ~(1u << ROMI_B_HOME);
+        frame(0);
+        snprintf(path, sizeof path, "%s/screen-genres.ppm", out);
+        write_screen(path);
+        tap_button(ROMI_B_FX);                      /* another button: closed, nothing */
+        CHECK(!romi_state(ROMI_Q_UFO) && romi_project()->style == 0, "genres: FX changed something");
+        held_b |= 1u << ROMI_B_HOME;
+        for (k = 0; k < 40; k++) frame(0);
+        held_b &= ~(1u << ROMI_B_HOME);
+        frame(0);
+        for (k = 0; k < 3; k++) turn(ROMI_E_SELECT, 1);   /* to schr4nz */
+        write_screen(path);
+        tap_button(ROMI_B_HOME);
+        CHECK(romi_state(ROMI_Q_UFO) == 4, "genres: HOME on the 4th: show %d", romi_state(ROMI_Q_UFO));
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        CHECK(romi_project()->style == 3, "genres: style %d", romi_project()->style);
+        for (i = 0; i < 12; i++) {
+            int was = romi_project()->style;
+            held_b |= 1u << ROMI_B_GLO;
+            for (k = 0; k < 122; k++) frame(0);
+            held_b &= ~(1u << ROMI_B_GLO);
+            CHECK(romi_state(ROMI_Q_UFO) != 0, "GLO held: no show");
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            CHECK(romi_project()->style != was && romi_project()->style < 6, "GLO held: %d after %d",
+                  romi_project()->style, was);
+            seen |= 1 << romi_project()->style;
+        }
+        CHECK(seen == 63 || __builtin_popcount((unsigned)seen) >= 4, "GLO held: only genres %x", seen);
     }
 
     /* project slots: the whole project as one object and back, a full HARD project fits; SAVE held shows the slots

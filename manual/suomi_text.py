@@ -209,6 +209,9 @@ sec("Ensimmäinen minuutti", "Die erste Minute", "wa'DIch tup",
             L("<b>SAVE</b> pohjassa + valkoinen kosketin 1–8: kahdeksan projektipaikkaa. Täysi paikka: lataa; tyhjä: tallenna nimellä.",
               "<b>SAVE</b> halten + weiße Taste 1–8: acht Projektplätze. Belegt: laden; leer: speichern unter.",
               "<b>SAVE</b> + leQmey chIS 1–8: jInmol chorgh. teblu': yIlI'; chIm: yIpol."),
+            L("<b>HOME</b> pohjassa: genrelista; mikä tahansa nuppi selaa, HOME valitsee. <b>GLO</b> 2 sekuntia: satunnainen genre.",
+              "<b>HOME</b> halten: die Genre-Liste; jeder Regler scrollt, HOME wählt. <b>GLO</b> 2 Sekunden: ein Genre per Zufall.",
+              "<b>HOME</b> 'uch: Segh tetlh; HOME yIwIv. <b>GLO</b> cha' lup: Segh Dotlh."),
             L("<b>CLEAR</b> (seitsemäs musta) pidä 2 sekuntia: <b>fr3i</b>, tyhjä projekti genrejen yli; raidat pitävät "
               "suom1saundin äänet ja sekoittuvat muihin genreihin.",
               "<b>Spur leeren</b> (siebte schwarze) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt jenseits der Genres; die "

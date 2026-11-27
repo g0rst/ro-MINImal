@@ -28,8 +28,8 @@ UI = {
     "sub": L(f"schranz · hard techno · {ST['bpm']} bpm · der vierte stil in ro:MINImal",
              f"schranz · hard techno · {ST['bpm']} bpm · the fourth style inside ro:MINImal"),
     "toc": L("inhalt", "contents"),
-    "emu": L("▶ im fm-1-emulator: ro:MINImal laden, HOME 2 s halten, dann GLO 2 s halten",
-             "▶ in the fm-1 emulator: load ro:MINImal, hold HOME 2 s, then hold GLO 2 s"),
+    "emu": L("▶ im fm-1-emulator: HOME halten, schr4nz wählen",
+             "▶ in the fm-1 emulator: hold HOME, choose schr4nz"),
     "greet": L("Für alle, die um sechs Uhr morgens noch stehen. <b>Schranz bis zum Schluss.</b>",
                "For everyone still standing at six in the morning. <b>Schranz till the end.</b>"),
     "th_track": L(["taste", "spur", "rolle"], ["key", "track", "role"]),
@@ -89,22 +89,16 @@ sec("Musiktheorie, kurz", "Theory, briefly",
               "<b>3-3-2</b>: the loop sets groups of three sixteenths against the four. It grinds, and it drives.")]))
 
 sec("Rein und raus", "In and out",
-    ("ol", [L("Nur aus <b>FRE3tek</b>: dort <b>GLO</b> 2 Sekunden halten. (Nach FRE3tek kommt man aus ro:MINImal mit HOME "
-              "2 s; suom1saundi erreicht man nur aus ro:MINImal.)",
-              "Only from <b>FRE3tek</b>: there, hold <b>GLO</b> for 2 seconds. (FRE3tek is HOME 2 s from ro:MINImal; "
-              "suom1saundi is reached only from ro:MINImal.)"),
+    ("ol", [L("<b>HOME</b> 0,6 Sekunden halten: die Genre-Liste. Mit einem Regler auf <b>schr4nz</b> scrollen und HOME drücken (oder gleich die weiße Taste 4). <b>GLO</b> 2 Sekunden halten springt in ein zufälliges Genre, vielleicht dieses.",
+              "Hold <b>HOME</b> 0.6 seconds: the list of genres. Scroll to <b>schr4nz</b> with any knob and press HOME (or white key 4 straight away). Hold <b>GLO</b> 2 seconds for a genre at random, maybe this one."),
             L("Die Röhre zieht sich zusammen, die Musik schmatzt weg. Warnstreifen fahren ein, eine Gasmaske taucht aus dem "
               "Dunkel auf und atmet im Takt: die Gläser blitzen gelb, der Filter pufft. Dann presst sich der Name herunter, "
               "die 4 in Gelb.",
               "The tube collapses, the music smacks out. Warning stripes slide in, a gas mask comes up out of the dark and "
               "breathes in time: the lenses flash yellow, the filter puffs. Then the name presses down, its 4 yellow."),
             L("Neuer Groove in schr4nz. Die Musik startet mit dem Überblenden.", "A new groove in schr4nz. The music starts with the fade."),
-            L("<b>GLO</b> 2 Sekunden halten: zurück zu FRE3tek. <b>HOME</b> 2 Sekunden: weiter zu neur0funk (Neurofunk, "
-              "eigenes Handbuch). Jeder Druck "
-              "überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
-              "Hold <b>GLO</b> 2 seconds: back to FRE3tek. Hold <b>HOME</b> 2 seconds: on to neur0funk (neurofunk, a "
-              "manual of its own). Any touch skips "
-              "the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
+            L("Hinaus genauso: HOME halten und ein anderes Genre wählen, oder GLO 2 Sekunden halten für eines per Zufall. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
+              "Out the same way: hold HOME and choose another genre, or hold GLO 2 seconds for one at random. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
 
 sec("Warnung", "Warning",
     ("ul", [L("Lief bisher nur im Simulator und Emulator, <b>nicht auf einem echten FM-1</b>.", "Has run in the simulator and emulator only, <b>not on a real FM-1</b>."),

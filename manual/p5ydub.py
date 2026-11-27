@@ -87,20 +87,16 @@ def page(i, lang):
     out.append(f"<p class='sub'>{'psytrance + dub · %d bpm · der fünfte stil in ro:MINImal' % ST['bpm'] if de else 'psytrance + dub · %d bpm · the fifth style inside ro:MINImal' % ST['bpm']}</p>")
     out.append("<p class='om' aria-hidden='true'>ॐ</p>")
     out.append(f"<h2>{'Der Weg hinein' if de else 'The way in'}</h2><ol>")
-    out.append("<li>" + ("Nur aus <b>suom1saundi</b>: dort <b>HOME</b> 2 Sekunden halten. (suom1saundi erreichst du aus ro:MINImal mit "
-                         "GLO 2 s; FRE3tek mit HOME 2 s bleibt ro:MINImal.)" if de else
-                         "Only from <b>suom1saundi</b>: there, hold <b>HOME</b> for 2 seconds. (You reach suom1saundi from ro:MINImal "
-                         "with GLO 2 s; FRE3tek, with HOME 2 s, stays ro:MINImal's.)") + "</li>")
+    out.append("<li>" + ("<b>HOME</b> 0,6 Sekunden halten: die Genre-Liste. Mit einem Regler auf <b>p5ydub</b> scrollen und HOME drücken (oder gleich die weiße Taste 5). <b>GLO</b> 2 Sekunden halten springt in ein zufälliges Genre, vielleicht dieses." if de else
+                         "Hold <b>HOME</b> 0.6 seconds: the list of genres. Scroll to <b>p5ydub</b> with any knob and press HOME (or white key 5 straight away). Hold <b>GLO</b> 2 seconds for a genre at random, maybe this one.") + "</li>")
     out.append("<li>" + ("Die Röhre zieht sich zusammen, ein Om wird Strich für Strich in Erdtönen auf Sand gezeichnet, die "
                          "Sonne dahinter und Ringe, die im Takt atmen; der Name kommt, sein letztes B hallt nach. Jingle: eine "
                          "angeschlagene Klangschale mit ihrem Dub-Echo (punktierte Achtel) über einem runden Bassschlag." if de else
                          "The tube collapses, an Om is drawn stroke by stroke in earth tones on sand, the sun behind it and rings that "
                          "breathe in time; the name comes, its last B echoing on. Jingle: a struck singing bowl with its dub echo "
                          "(a dotted eighth) over a round bass thud.") + "</li>")
-    out.append("<li>" + ("<b>HOME</b> 2 Sekunden: zurück zu suom1saundi. <b>GLO</b> 2 Sekunden: heim zu ro:MINImal. Jeder Druck "
-                         "überspringt die Show. Gute Nacht (SAVE halten): „SHANTI“. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen." if de else
-                         "<b>HOME</b> 2 seconds: back to suom1saundi. <b>GLO</b> 2 seconds: home to ro:MINImal. Any touch skips the "
-                         "show. Good night (SAVE held): “SHANTI”. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.") + "</li></ol>")
+    out.append("<li>" + ("Hinaus genauso: HOME halten und ein anderes Genre wählen, oder GLO 2 Sekunden halten für eines per Zufall. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen. Gute Nacht (SAVE halten): „SHANTI“." if de else
+                         "Out the same way: hold HOME and choose another genre, or hold GLO 2 seconds for one at random. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres. Good night (SAVE held): “SHANTI”.") + "</li></ol>")
     out.append(f"<h2>{'Die sechs Spuren' if de else 'The six tracks'}</h2>")
     keys = ["1", "2", "3", "4", "5", "6"]
     out.append(table(["taste", "spur", "rolle"] if de else ["key", "track", "role"],

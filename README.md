@@ -52,12 +52,20 @@ Firmware-Bank und keinen Recovery-Taster; neuere Hardware-Revisionen (M-VAVE-Log
 manche Custom-Firmwares nicht. Vorher auf die offizielle V15 gehen, Daten sichern und wissen, wie man
 zurückkommt (Installer von fm1-base, `base/README.md`).
 
-## Dritter Stil: FRE3tek (HOME 2 s halten)
+## Genres wählen: HOME halten, GLO halten
 
-**FRE3tek** ist Free Tekno: Acid, Mental, Tribe, 180 BPM, F phrygisch. **HOME 2 Sekunden halten** schaltet hinein
+**HOME 0,6 s halten** öffnet die Liste der Genres: ro:MINImal, suom1saundi, FRE3tek, schr4nz, p5ydub, neur0funk und
+fr3i, jedes in seiner Farbe mit einer Zeile dazu, das laufende markiert. Jeder Regler scrollt, **HOME** (oder SEL)
+nimmt das markierte, eine weiße Taste 1 bis 7 nimmt ihr Genre direkt; jede andere Taste schließt die Liste, ohne etwas
+zu ändern. Danach läuft die Show des Genres, und es kommt ein neuer Groove darin (fr3i: ein leeres Projekt). **GLO 2 s
+halten** springt in ein zufälliges der sechs Genres, nie in das laufende (fr3i nur gewählt). Die festen Wege von früher
+(GLO und HOME je nach Stil) gibt es nicht mehr; Spur leeren 2 s halten führt weiter direkt nach fr3i.
+
+## Dritter Stil: FRE3tek
+
+**FRE3tek** ist Free Tekno: Acid, Mental, Tribe, 180 BPM, F phrygisch. In der Genre-Liste (HOME halten) gewählt
 (Röhre zieht sich zusammen, eine Pixel-Boxenwand pumpt viermal im Takt, der Name knallt rein, die 3 in Dunkelrot, vier
-Tekno-Kicks als Jingle); nochmal 2 s halten führt heim zu ro:MINImal. Ein kurzer Tipp auf HOME blättert
-wie immer (jetzt beim Loslassen). Akzentfarbe Dunkelrot, Gute Nacht „DOBROU NOC“.
+Tekno-Kicks als Jingle). Ein kurzer Tipp auf HOME blättert wie immer (beim Loslassen). Akzentfarbe Dunkelrot, Gute Nacht „DOBROU NOC“.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -82,20 +90,13 @@ Last im Simulator (schlimmster Fall): 2 057 Instruktionen pro Sample (ro:MINImal
 Spuren 2 598. Braucht den Teil von suom1saundi: ohne sie gebaut (ROMI_SUOMI=0) gibt es FRE3tek nicht. Eigenes
 Handbuch im Flyer-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/fre3tek.html (`manual/fre3tek.py`).
 
-## Vierter Stil: schr4nz (in FRE3tek GLO 2 s halten)
+## Vierter Stil: schr4nz
 
 **schr4nz** ist Schranz: harter deutscher Techno um 2000 (der Name stammt von Chris Liebing), 150 BPM, gerade, G-Moll,
-fast keine Melodie, alles Percussion, komprimiert und verzerrt. Man kommt **nur aus FRE3tek** hin: dort **GLO 2 s
-halten**. Show: Röhre zieht sich zusammen, gelb-schwarze Warnstreifen fahren ein, eine Gasmaske taucht aus dem Dunkel
+fast keine Melodie, alles Percussion, komprimiert und verzerrt. Show: Röhre zieht sich zusammen, gelb-schwarze Warnstreifen fahren ein, eine Gasmaske taucht aus dem Dunkel
 auf und atmet im Takt (Gläser blitzen gelb, der Filter pufft), dann presst sich der Name herunter, die 4 in Gelb.
-Jingle: Atemzug durch die Maske, vier verzerrte Kicks, ein gecrushter Schlag. In schr4nz: GLO 2 s zurück zu FRE3tek,
-HOME 2 s weiter zu neur0funk. Hintergrund Stahlgrau, Akzent Warngelb, Gute Nacht „GUTE NACHT“.
+Jingle: Atemzug durch die Maske, vier verzerrte Kicks, ein gecrushter Schlag. Hintergrund Stahlgrau, Akzent Warngelb, Gute Nacht „GUTE NACHT“.
 
-Wege zwischen den Stilen: ro:MINImal ⇄ suom1saundi (GLO), ro:MINImal → FRE3tek (HOME), FRE3tek ⇄ schr4nz (GLO),
-schr4nz → neur0funk (HOME), neur0funk → schr4nz (GLO), FRE3tek und neur0funk → ro:MINImal (HOME), suom1saundi ⇄ p5ydub
-(HOME), p5ydub → ro:MINImal (GLO). suom1saundi lädt nur aus ro:MINImal und p5ydub, schr4nz nur aus FRE3tek und
-neur0funk, p5ydub nur aus suom1saundi, neur0funk nur aus schr4nz. **fr3i** aus jedem Stil: Spur leeren (schwarze Taste 7)
-2 s halten; zurück nach ro:MINImal mit GLO oder HOME 2 s.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -112,14 +113,12 @@ Instruktionen pro Sample (mit dem Hall des Rumble 2 198), mit GRAIN auf zwei Spu
 (Stahl, Warnstreifen, Gasmaske), Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/schr4nz.html
 (`manual/schr4nz.py`).
 
-## Fünfter Stil: p5ydub (in suom1saundi HOME 2 s halten)
+## Fünfter Stil: p5ydub
 
 **p5ydub** ist Psytrance und Dub: 100 BPM (Psydub liegt bei 70 bis 110), D phrygisch, die Pentatonik für Bass und Melodie, kleine Moll-Akkorde, die das
-Delay zum Klang macht. Man kommt **nur aus suom1saundi** hin: dort **HOME 2 s halten** (in ro:MINImal führt HOME weiter
-zu FRE3tek). Show: Röhre zieht sich zusammen, ein **Om** wird Strich für Strich in Erdtönen auf beigem Grund gezeichnet
+Delay zum Klang macht. Show: Röhre zieht sich zusammen, ein **Om** wird Strich für Strich in Erdtönen auf beigem Grund gezeichnet
 (Sonne dahinter, Ringe, die im Takt atmen), der Name **p5ydub** (die 5 in Terrakotta) kommt, sein letztes B hallt nach.
-Jingle: eine Klangschale mit Dub-Echo (punktierte Achtel) über einem runden Bassschlag. In p5ydub: HOME 2 s zurück zu
-suom1saundi, GLO 2 s heim zu ro:MINImal. Hintergrund Sand, Akzent Terrakotta, Gute Nacht „SHANTI“.
+Jingle: eine Klangschale mit Dub-Echo (punktierte Achtel) über einem runden Bassschlag. Hintergrund Sand, Akzent Terrakotta, Gute Nacht „SHANTI“.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -139,14 +138,14 @@ Start: Delay punktierte Achtel mit Feedback 78 %, Hall 92 (Dämpfung 48), Swing 
 bei p5ydub das Om, bei schr4nz die Gasmaske (die Gläser blitzen gelb), bei FRE3tek ein Lautsprecher, bei suom1saundi das
 UFO, bei ro:MINImal ein Lautsprecher-Konus.
 
-## Sechster Stil: neur0funk (in schr4nz HOME 2 s halten)
+## Sechster Stil: neur0funk
 
 **neur0funk** ist Neurofunk, der dunkle, technische Drum & Bass aus Techstep (Ed Rush & Optical, Noisia): 174 BPM
-(Drum & Bass liegt bei 170–176), gerade, F-Moll. Man kommt **nur aus schr4nz** hin: dort **HOME 2 s halten**. Show
+(Drum & Bass liegt bei 170–176), gerade, F-Moll. Show
 (Cyber/Labor): ein Oszilloskop auf Schwarz, ein Sinus, eine zweite Welle schwebt dazu, beide verbiegen sich zum Reese,
 Bildzeilen rutschen weg, Linien blitzen Magenta und Cyan, dann kommt der Name Buchstabe für Buchstabe in Farben
 zerlegt und rastet ein, die 0 giftgrün. Jingle: ein Reese steigt aus dem Nichts, stottert, dann Kick und Snare bei 174.
-In neur0funk: GLO 2 s zurück zu schr4nz, HOME 2 s heim zu ro:MINImal. Akzent Giftgrün, Gute Nacht „GOEDENACHT“.
+Akzent Giftgrün, Gute Nacht „GOEDENACHT“.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -162,11 +161,11 @@ Simulator (schlimmster Fall) 2 386 Instruktionen pro Sample, mit GRAIN auf zwei 
 der Firmware. Handbuch im Labor-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/neur0funk.html
 (`manual/neur0funk.py`).
 
-## Siebter Stil: fr3i, ein leeres Projekt jenseits der Genres (Spur leeren 2 s halten)
+## Siebter Stil: fr3i, ein leeres Projekt jenseits der Genres
 
 **fr3i** ist ein leeres Projekt, in dem jede der Spuren 1 bis 4 aus einem anderen Genre klingen darf: eine
-schr4nz-Kick, darunter der Reese aus neur0funk, die HATTU aus suom1saundi, die Toms aus FRE3tek. Man kommt **aus jedem
-Stil** hin: **Spur leeren (schwarze Taste 7) 2 s halten** (der erste Druck leert wie immer die Spur, UNDO holt sie
+schr4nz-Kick, darunter der Reese aus neur0funk, die HATTU aus suom1saundi, die Toms aus FRE3tek. Man kommt über die
+Genre-Liste hin (HOME halten, 7) oder direkt: **Spur leeren (schwarze Taste 7) 2 s halten** (der erste Druck leert wie immer die Spur, UNDO holt sie
 zurück, falls es nicht fr3i werden sollte). Show: Röhre zieht sich zusammen, sechs Bahnen in den Farben der Genres
 (Orange, Limette, Dunkelrot, Gelb, Terrakotta, Giftgrün) fahren abwechselnd von links und rechts herein, werden schmal
 und zu leeren Step-Reihen, dann knallt **FR3I** herein, die 3 in Violett, darunter „OHNE GRENZEN“. Jingle: sechs Blips,
@@ -203,8 +202,8 @@ pro Sample je nach Genres, mit GRAIN auf zwei Spuren bis 3 223: so viel wie neur
 ## Zwei Stile, zwei Firmwares: ro:MINImal und suom1saundi
 
 Derselbe Kern kann zwei Stile: **ro:MINImal** (Rominimal, Microhouse) und **suom1saundi** (Suomisaundi, finnischer
-Freestyle-Psytrance, aus [suom1saundi](https://github.com/g0rst/suom1saundi) übernommen). Umgeschaltet wird mit
-**GLO 2 s halten**: Das Bild zieht sich zusammen wie bei einem alten Röhrenbildschirm und piept kurz,
+Freestyle-Psytrance, aus [suom1saundi](https://github.com/g0rst/suom1saundi) übernommen). Umgeschaltet wird über die
+Genre-Liste (**HOME halten**): Das Bild zieht sich zusammen wie bei einem alten Röhrenbildschirm und piept kurz,
 die Musik blendet mit aus und endet in einem Schmatzer; während der Show läuft nur ihr eigener Ton. Zu suom1saundi
 landet ein grünes 8-Bit-UFO in einem Wald in Graustufen, der Bildschirm zoomt darauf, es explodiert in den Schriftzug
 (mit Jingle, 4 s); zurück zu ro:MINImal fliegt der Name groß auf einen cleanen schwarzen Bildschirm herein (2 s). Am Ende
@@ -376,7 +375,8 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | FX ein viertes Mal | Seite SLICE LFO: der eigene LFO des Slicers, K1 RATE, K2 DEPTH, K3 TARGET (RATE, RANDOM, MIX), K4 SHAPE |
 | FX ein drittes Mal | Seite SLICE (Hat, Perc, Stab, Click; nicht Kick und Sub): K1 MODE OFF, GATE (Raster 1/32 bis 1/128, an und aus), STUTTER (das erste Stück des Schlags immer wieder), GRAIN (Granular light: zwei Körner aus den letzten 186 ms der Spur); K2 RATE (Rastergröße, Stück- oder Korngröße), K3 RANDOM (Zufall: welche Stücke, rückwärts, Oktave, wo), K4 MIX. GRAIN auf höchstens zwei Spuren |
 | GLO | Grundton, Skala (Moll, Dorisch, Phrygisch, Pentatonik, Phrygisch-dominant, Harmonisch Moll), MIDI-Clock, CHAIN (A-B, A-C, A-D nacheinander, je vier Takte; EVOLVE: A-D und danach neue B, C, D) |
-| GLO gehalten (2 s) | wechselt den Stil ROMI ↔ SUOM1 (neuer Groove im Stil), mit Show: Röhrenbild zieht sich zusammen (Piep); zu suom1saundi UFO-Landung im 8-Bit-Wald, Zoom, Explosion in den Schriftzug, Jingle; zu ro:MINImal fliegt der Name herein. Ein Druck überspringt. GLO tippen wirkt beim Loslassen, kürzer gehalten: nichts |
+| GLO gehalten (2 s) | ein zufälliges Genre (nie das laufende, nicht fr3i), mit seiner Show und einem neuen Groove darin. Ein Druck überspringt die Show. GLO tippen wirkt beim Loslassen, kürzer gehalten: nichts |
+| HOME gehalten (0,6 s) | die **Genre-Liste**: sieben Genres in ihren Farben, jeder Regler scrollt, HOME oder SEL nimmt das markierte, weiße Tasten 1 bis 7 direkt, jede andere Taste schließt sie |
 | GLO ein zweites Mal | Seite GLOBAL 2: MODE LAZY (B bis D entstehen aus A) oder HARD (vier eigene Patterns); PLAY LOOP, A-D oder RANDOM; AIR (Höhen-Shelf der Summe über etwa 2,5 kHz, bis +6 dB, ab Werk 31 %: Präsenz und Luft); WORK LIVE (Engine-Wechsel in allen Patterns, schnell live) oder PROD (in HARD nur im bearbeiteten Pattern, zum Vorproduzieren) |
 | (beim Spielen) | **Spielvariationen**: bei jedem Patternwechsel und alle vier Takte würfelt jede Spur, ob sie diese Phrase variiert, je Art mit 30–50 % und nach Genre (Tabelle `PV_P` in `romi.c`): ROT (um 1–3 Sechzehntel verschoben), THIN (unbetonte Offbeat-Schläge mit 35 % weg), GHOST (leise Extra-Schläge auf leeren Offbeats), FILL (im letzten Takt der Phrase Extra-Schläge auf 13–16), DROP (letzter Schlag der Phrase aus), OCT (Note eine Oktave versetzt, 35 %), ACC (Akzente neu, 30 %). Nicht destruktiv: die Patterns bleiben, nur das Gespielte ändert sich. Die ersten vier Takte nach PLAY wie geschrieben; WORK PROD spielt immer wie geschrieben |
 | SEL | kurz: Spur stumm; halten: Solo (beim Loslassen) |

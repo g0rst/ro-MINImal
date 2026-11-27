@@ -158,9 +158,12 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
       ("[[OCT−]] [[OCT+]]", T("previous and next track; in keys mode the octave",
                               "vorige und nächste Spur; im Tastenmodus die Oktave",
                               "pista anterioară și următoare; în modul clape, octava")),
-      ("[[HOME]]", T("page GROOVE; pressed again: GROOVE 2 (the engines of tracks 5 and 6)",
-                     "Seite GROOVE; nochmal gedrückt: GROOVE 2 (die Engines der Spuren 5 und 6)",
-                     "pagina GROOVE; apăsat din nou: GROOVE 2 (engine-urile pistelor 5 și 6)")),
+      ("[[HOME]]", T("page GROOVE; pressed again: GROOVE 2 (the engines of tracks 5 and 6). Held 0.6 s: the list of "
+                     "genres (any knob scrolls, HOME takes one, white keys 1 – 7 at once)",
+                     "Seite GROOVE; nochmal gedrückt: GROOVE 2 (die Engines der Spuren 5 und 6). 0,6 s gehalten: die "
+                     "Genre-Liste (jeder Regler scrollt, HOME nimmt eines, weiße Tasten 1 – 7 direkt)",
+                     "pagina GROOVE; apăsat din nou: GROOVE 2 (engine-urile pistelor 5 și 6). Ținut 0,6 s: lista "
+                     "genurilor (orice buton derulează, HOME alege, clapele albe 1 – 7 direct)")),
       ("[[EDIT]]", T("page SOUND of the track; pressed again: SOUND 2; a third time: FILTER",
                      "Seite SOUND der Spur; nochmal: SOUND 2; ein drittes Mal: FILTER",
                      "pagina SOUND a pistei; apăsat din nou: SOUND 2; a treia oară: FILTER")),
@@ -175,8 +178,9 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
                    "pagina FX; din nou: SIDECHAIN; a treia oară: SLICE; a patra: SLICE LFO. Ținut: efectele înapoi "
                    "la începutul stilului (delay, reverb, sidechain; cota de sidechain, SLICE și LFO-ul lui ale "
                    "pistei)")),
-      ("[[GLO]]", T("page GLOBAL; pressed again: GLOBAL 2 (MODE LAZY/HARD)", "Seite GLOBAL; nochmal gedrückt: GLOBAL 2 (MODE LAZY/HARD)",
-                    "pagina GLOBAL; apăsat din nou: GLOBAL 2 (MODE LAZY/HARD)")),
+      ("[[GLO]]", T("page GLOBAL; pressed again: GLOBAL 2 (MODE LAZY/HARD). Held 2 s: a genre at random",
+                    "Seite GLOBAL; nochmal gedrückt: GLOBAL 2 (MODE LAZY/HARD). 2 s gehalten: ein Genre per Zufall",
+                    "pagina GLOBAL; apăsat din nou: GLOBAL 2 (MODE LAZY/HARD). Ținut 2 s: un gen la întâmplare")),
       ("[[SEQ]]", T("back to the steps; pages EUCLID, LINK, TIMING in turn",
                     "zurück zu den Steps; Seiten EUCLID, LINK, TIMING der Reihe nach",
                     "înapoi la pași; paginile EUCLID, LINK, TIMING pe rând")),
@@ -929,19 +933,18 @@ p(T("Press [[HOME]] three times for the page FR3I: [[KNOB1]] to [[KNOB4]] choose
     "SUOM1, FRE3, SCHR4, P5YD, NEUR0. A track turned gets that genre's voice, names and starting sound in all four "
     "patterns; its steps, length and links stay. So a schr4nz kick can sit on a neur0funk reese, under suom1saundi's "
     "hats and FRE3tek's toms. NEW writes a track by its genre's rules; NEW held, a whole groove across the genres. The "
-    "header shows four colour fields: the genres of tracks 1 to 4. [[GLO]] or [[HOME]] held 2 s: home to ro:MINImal.",
+    "header shows four colour fields: the genres of tracks 1 to 4. Out again: [[HOME]] held, another genre.",
     "[[HOME]] dreimal öffnet die Seite FR3I: [[KNOB1]] bis [[KNOB4]] wählen das Genre der Spuren 1 bis 4 – ROMI, "
     "SUOM1, FRE3, SCHR4, P5YD, NEUR0. Die gedrehte Spur bekommt Stimme, Namen und Startklang dieses Genres in allen "
     "vier Patterns; ihre Steps, Länge und Verknüpfungen bleiben. So sitzt eine schr4nz-Kick auf einem neur0funk-Reese, "
     "unter den Hats von suom1saundi und den Toms von FRE3tek. NEW schreibt eine Spur nach den Regeln ihres Genres; NEW "
     "gehalten einen ganzen Groove quer durch die Genres. Die Kopfzeile zeigt vier Farbfelder: die Genres der Spuren 1 "
-    "bis 4. [[GLO]] oder [[HOME]] 2 s gehalten: heim zu ro:MINImal.",
+    "bis 4. Wieder hinaus: [[HOME]] halten, ein anderes Genre.",
     "Apasă [[HOME]] de trei ori pentru pagina FR3I: [[KNOB1]] – [[KNOB4]] aleg genul pistelor 1 – 4 – ROMI, SUOM1, "
     "FRE3, SCHR4, P5YD, NEUR0. Pista rotită primește vocea, numele și sunetul de pornire ale genului în toate cele "
     "patru pattern-uri; pașii, lungimea și legăturile rămân. Așa un kick schr4nz stă pe un reese neur0funk, sub hi-hat-"
     "urile suom1saundi și tom-urile FRE3tek. NEW scrie o pistă după regulile genului ei; NEW ținut, un groove întreg "
-    "peste genuri. Antetul arată patru câmpuri colorate: genurile pistelor 1 – 4. [[GLO]] sau [[HOME]] ținut 2 s: "
-    "acasă la ro:MINImal."))
+    "peste genuri. Antetul arată patru câmpuri colorate: genurile pistelor 1 – 4. Ieșirea: ține [[HOME]], alt gen."))
 
 h("d", 4, T("keys and midi", "tasten und midi", "clape și midi"))
 ul(T("[[REC]] turns the keys into a keyboard for the selected track. C4 is the track's base note. "
