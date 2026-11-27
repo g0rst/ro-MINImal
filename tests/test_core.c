@@ -14,11 +14,13 @@ static int32_t blk[2 * 128];
 static uint32_t now_ms;
 static uint32_t held_b, held_k;
 
-static void frame(const int32_t *enc)       /* one UI frame, 16 ms of audio */
+static uint32_t last_dirty;                 /* the strips the last frame drew */
+static void frame(const int32_t *enc)       /* one UI frame, 16 ms of audio: the panel in, the picture out (as app.c) */
 {
     static const int32_t none[ROMI_NE];
     int i;
     romi_input(held_b, held_k, enc ? enc : none, now_ms);
+    last_dirty = romi_dirty();
     for (i = 0; i < 6; i++)
         romi_render(blk, 128, 4096);
     now_ms += 17;
@@ -1270,14 +1272,14 @@ int main(int argc, char **argv)
         CHECK(!romi_state(ROMI_Q_SAVER), "screensaver before 2 minutes");
         for (k = 0; k < 2000 / 17; k++) frame(0), run(0.017, 0, 0, 0);
         CHECK(romi_state(ROMI_Q_SAVER), "no screensaver after 2 minutes");
-        for (k = 0; k < 60; k++) { frame(0); run(0.017, 0, 0, 0); frames += romi_dirty() != 0; }
+        for (k = 0; k < 60; k++) { frame(0); run(0.017, 0, 0, 0); frames += last_dirty != 0; }
         CHECK(frames >= 25 && frames <= 36, "screensaver: %d frames drawn in a second", frames);
         snprintf(path, sizeof path, "%s/screen-saver.ppm", out);
         write_screen(path);
         bpm = romi_state(ROMI_Q_BPM);
         turn(ROMI_E_K1, 1);                         /* HOME: tempo */
         CHECK(!romi_state(ROMI_Q_SAVER) && romi_state(ROMI_Q_BPM) != bpm, "a knob: saver %d, bpm %d", romi_state(ROMI_Q_SAVER), romi_state(ROMI_Q_BPM));
-        CHECK(romi_dirty() != 0, "woken: nothing redrawn");
+        CHECK(last_dirty != 0, "woken: nothing redrawn");
     }
 
     /* the screensaver's mascot: in 30 % of the savers the style's own picture pumps with the kick instead of its
@@ -1535,6 +1537,7 @@ int main(int argc, char **argv)
             CHECK(romi_state(ROMI_Q_UFO) == m, "GLO held 2 s: show %d, not %d", romi_state(ROMI_Q_UFO), m);
             for (f = 0, e = 0.0, mid = 0.0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
                 romi_input(held_b, held_k, (const int32_t[ROMI_NE]){0}, now_ms);
+                last_dirty = romi_dirty();
                 for (k = 0; k < 6; k++) {
                     int i;
                     romi_render(blk, 128, 4096);
@@ -1573,6 +1576,31 @@ int main(int argc, char **argv)
         tap_key(3);                     /* a touch: straight to the end */
         CHECK(!romi_state(ROMI_Q_UFO) && romi_project()->style == 1, "show skipped: %d style %d",
               romi_state(ROMI_Q_UFO), romi_project()->style);
+    }
+
+    /* the show on the FM-1's loop: the panel read every millisecond (app_input_only) and a slow screen, one picture
+     * in 120 ms. The show waits for its pictures: it takes longer, and every second of its 80 frames at least is drawn
+     * (before, it stepped on at every read and ran past the screen in real time, most pictures never shown) */
+    {
+        int k, pics = 0, ms;
+        romi_init(91);
+        for (k = 0; k < 10; k++) frame(0);
+        held_b |= 1u << ROMI_B_HOME;
+        for (k = 0; k < 125; k++) frame(0);
+        held_b &= ~(1u << ROMI_B_HOME);
+        CHECK(romi_state(ROMI_Q_UFO) == 3, "HOME held: show %d", romi_state(ROMI_Q_UFO));
+        for (ms = 0; ms < 120000 && romi_state(ROMI_Q_UFO); ms++) {
+            romi_input(held_b, held_k, (const int32_t[ROMI_NE]){0}, now_ms);
+            if (ms % 120 == 0)
+                pics += romi_dirty() != 0;
+            if (ms % 3 == 0)
+                romi_render(blk, 128, 4096);
+            now_ms += 1;
+        }
+        printf("FRE3tek's show on a slow screen: %d pictures in %d ms\n", pics, ms);
+        CHECK(!romi_state(ROMI_Q_UFO) && romi_project()->style == 2, "slow screen: show %d style %d",
+              romi_state(ROMI_Q_UFO), romi_project()->style);
+        CHECK(pics >= 38, "slow screen: only %d pictures of the show drawn (80 frames, at most two a picture)", pics);   /* (before: 22) */
     }
 
     /* power-on: the style's own show without the collapse (ro:MINImal: the name flies in), then the fade; a touch

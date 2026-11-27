@@ -28,7 +28,7 @@ K1 bis K4 heißen am Gerät KNOB1 bis KNOB4, ALGO und PRESET heißen ALGORITHM u
 | Browser-Testseite (`docs/index.html`) | läuft (WebAssembly aus demselben Kern) |
 | FM-1-Anbindung (`app/app.c`) im Host-Simulator von fm1-base | läuft, Testskript `app/tests/basic.txt` grün (inkl. Speichern und Neustart) |
 | Firmware-Paket `.fwsc` für das Gerät | wird bei jedem Push von GitHub Actions gebaut (Artefakt `firmware` im Lauf „build“, und auf der Projektseite); besteht die Prüfungen von fm1-base (Image 107 KB, RAM 42 von 96 KB) |
-| Lauf auf einem echten FM-1 | **erster Test 26.11.: Aufspielen klappt, läuft**; noch nicht an der Grenze getestet; Animationen ruckelten oder fielen aus (seither geändert, siehe unten) |
+| Lauf auf einem echten FM-1 | **erster Test 26.11.: Aufspielen klappt, läuft**; noch nicht an der Grenze getestet; Animationen ruckelten oder fielen aus; **zweiter Test 27.11.: Animationen meist übersprungen**, Ursache gefunden und behoben (siehe unten) |
 
 Erster Gerätetest (26.11.): Das Paket lässt sich aufspielen und läuft. Die Animationen luden langsam, ruckelten oder
 wurden ganz übersprungen. Geändert seither: (1) Die Shows laufen auf einer eigenen Uhr in Frames: höchstens zwei Frames
@@ -36,7 +36,15 @@ weiter pro gezeichnetem Bild. Ein langsames Display macht die Show länger, stat
 Echtzeit weiter und kann dann vor dem Bild ankommen). (2) Nur ein Druck auf eine Taste beendet eine Show oder das Intro;
 Regler und gehaltene Tasten nicht mehr (Encoder zucken beim Einschalten, das hat das Intro abgebrochen). (3) `app.c`
 schickt einen Streifen nur an das Display, wenn er sich geändert hat (Hash pro Streifen); die SPI-Übertragung ist der
-langsame Teil. Offen: CPU-Last an der Grenze, ob der Audio-Pfad aus dem RAM laufen muss (`PLAT_RAM_CODE`), der Klang über
+langsame Teil.
+
+Zweiter Gerätetest (27.11., zweites FM-1: V15, Flash 0x856014, Chip-Key 0x980F): Die Animationen wurden meist trotzdem
+übersprungen. Ursache: fm1-base liest das Panel zwischen zwei Bildern immer wieder (`app_input_only`, etwa jede
+Millisekunde), und jede dieser Abfragen hat die Uhr der Show weitergestellt. Die Grenze „zwei Frames pro Bild“ griff so
+nie, die Show lief in Echtzeit am langsamen Display vorbei und war vorbei, bevor die meisten Bilder gezeichnet waren.
+Jetzt zählt der Kern die Bilder, die wirklich an das Display gehen (`romi_dirty`), und die Show geht erst weiter, wenn
+ihr letztes Bild draußen ist. Ein Test spielt genau diese Schleife nach (Panel jede Millisekunde, ein Bild alle 120 ms):
+vorher etwa 22 von 80 Bildern der FRE3tek-Show, jetzt 39 (jedes zweite, die Show dauert dann 4,6 statt 2,6 s). Offen: CPU-Last an der Grenze, ob der Audio-Pfad aus dem RAM laufen muss (`PLAT_RAM_CODE`), der Klang über
 Lautsprecher und Kopfhörer.
 
 **Vor dem Flashen lesen:** Custom-Firmware kann einen FM-1 unbrauchbar machen. Der Chip hat nur eine

@@ -199,6 +199,8 @@ static struct {
     uint32_t glo_t, ufo_t, ufo_ms;      /* GLO pressed: when; the animation's start; its last frame */
     uint32_t ufo_f;                     /* the show's clock, in frames of 33 ms: at most two a drawn frame, so a slow
                                          * screen slows the show down rather than skipping its pictures */
+    uint32_t shown, shown_at;           /* pictures handed to the screen (romi_dirty); the count at the show's last
+                                         * step: the show steps on only once its last picture went out */
     uint8_t glo_held, ufo;              /* (ufo: the show running: 1 the UFO, 2 the fly-in, 3 FRE3tek's sound system) */
     uint8_t home_held, show_to, prev_style;   /* HOME held 2 s: into FRE3tek, home to ro:MINImal; the style a show
                                                * ends in */
@@ -5099,11 +5101,14 @@ static void set_mode(uint8_t pro)
 static void show_tick(uint32_t now_ms)
 {
     uint32_t d = (now_ms - R.ufo_ms) / 33u;
-    if (!d)
+    R.dirty |= STRIP_ALL;               /* (the picture still owed, if the screen has not taken it yet) */
+    if (!d || R.shown == R.shown_at)    /* the last picture not drawn yet: wait for it. The FM-1 reads the panel many
+                                         * times between two frames (app_input_only): stepping on there ran the show
+                                         * in real time past a slow screen, and most of its pictures were never shown */
         return;
     R.ufo_f += d > 2u ? 2u : d;
     R.ufo_ms = now_ms;
-    R.dirty = STRIP_ALL;
+    R.shown_at = R.shown;
 }
 
 void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uint32_t now_ms)
@@ -5285,7 +5290,6 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.btn = buttons;
             R.keys = keys;
             R.touch_ms = now_ms ? now_ms : 1u;
-            R.dirty = 0;
             show_tick(now_ms);
             return;
         }
@@ -5296,7 +5300,6 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         R.btn = buttons;
         R.keys = keys;
         R.touch_ms = now_ms ? now_ms : 1u;
-        R.dirty = 0;
         if (any || R.ufo_f >= CHANGE_MS(R.ufo) / 33u) {   /* at its end the style changes: a new groove in it */
             if (any)
                 R.jg_want = 3;
@@ -5868,6 +5871,7 @@ uint32_t romi_dirty(void)
 {
     uint32_t d = R.dirty & STRIP_ALL;
     R.dirty = 0;
+    R.shown += d != 0u;                 /* a picture went out: a show may step on (show_tick) */
     return d;
 }
 
