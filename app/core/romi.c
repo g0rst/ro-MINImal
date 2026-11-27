@@ -36,7 +36,7 @@ static inline float fsin(float turns)   /* sine of a phase in turns, any value *
     if (turns < 0.0f)
         turns += 1.0f;
     x = turns * 1024.0f;
-    i = (int)x;
+    i = (int)x & 1023;                  /* (a tiny negative phase rounds up to 1.0; a broken one stays in the table) */
     return sintab[i] + (sintab[i + 1] - sintab[i]) * (x - (float)i);
 }
 
