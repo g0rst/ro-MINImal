@@ -194,8 +194,9 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
                     "început (sunet, mix, LFO-uri, MOD, SLICE; pașii rămân; undo îl aduce înapoi)")),
       ("[[REC]]", T("keys mode: the keys play the track", "Tastenmodus: die Tasten spielen die Spur",
                     "modul clape: clapele cântă pista")),
-      ("[[SAVE]]", T("save; held 2 s: save and good night", "speichern; 2 s gehalten: speichern und gute Nacht",
-                    "salvează; ținut 2 s: salvează și noapte bună")),
+      ("[[SAVE]]", T("save; held: the eight project slots on the white keys; held 2 s: save and good night",
+                     "speichern; gehalten: die acht Projektplätze auf den weißen Tasten; 2 s gehalten: speichern und gute Nacht",
+                     "salvează; ținut: cele opt locuri de proiect pe clapele albe; ținut 2 s: salvează și noapte bună")),
       ("[[PLAY STOP]]", T("start and stop", "Start und Stopp", "pornire și oprire")),
       (T("16 white keys", "16 weiße Tasten", "16 clape albe"),
        T("the steps of the selected track", "die Steps der gewählten Spur", "pașii pistei selectate")),
@@ -847,6 +848,22 @@ ul(T("[[PRESETS]] changes the pattern; while playing, at the next bar. Whatever 
      "UNDO, die letzte schwarze Taste, nimmt die letzte Änderung an A zurück. Nochmal gedrückt, holt es sie wieder.",
      "UNDO, ultima clapă neagră, anulează ultima schimbare a lui A. Apăsat din nou, o readuce."))
 
+p(T("Eight projects: hold [[SAVE]] and the page PROJECTS shows the slots on white keys 1 to 8, each with its genre "
+    "in its colour and its tempo, the one loaded marked; used keys light up. A white key on a used slot loads that "
+    "project (the press on [[SAVE]] has saved this one already; a groove playing goes on in the new one, from the top). "
+    "On an empty slot, this project is saved there too and you go on in it: save as. At power-on the slot saved last "
+    "comes back.",
+    "Acht Projekte: [[SAVE]] halten, und die Seite PROJECTS zeigt die Plätze auf den weißen Tasten 1 bis 8, jeder mit "
+    "seinem Genre in dessen Farbe und dem Tempo, der geladene markiert; belegte Tasten leuchten. Eine weiße Taste auf "
+    "einem belegten Platz lädt dieses Projekt (der Druck auf [[SAVE]] hat das jetzige schon gesichert; ein laufender "
+    "Groove spielt im neuen weiter, von vorn). Auf einem leeren Platz wird das jetzige Projekt dort auch gesichert, und "
+    "du arbeitest darin weiter: speichern unter. Beim Einschalten kommt der zuletzt gesicherte Platz.",
+    "Opt proiecte: ține [[SAVE]] și pagina PROJECTS arată locurile pe clapele albe 1 – 8, fiecare cu genul în culoarea "
+    "lui și tempo-ul, cel încărcat marcat; clapele ocupate se aprind. O clapă albă pe un loc ocupat încarcă proiectul "
+    "acela (apăsarea pe [[SAVE]] l-a salvat deja pe cel de acum; un groove care cântă continuă în cel nou, de la "
+    "început). Pe un loc gol, proiectul de acum e salvat și acolo și lucrezi mai departe în el: salvează ca. La "
+    "pornire revine locul salvat ultimul."))
+
 h("d", 2, T("the mixer", "der mixer", "mixerul"))
 p(T("Hold [[ENV]] for 0.6 s, in every style: the screen becomes a mixer. Six channels side by side, each a fader "
     "(its level), a meter (how loud its voice is right now) and the knob that moves it: [[KNOB1]] to [[KNOB4]] the "
@@ -971,9 +988,12 @@ ul(T("Up to 32 locks per pattern; one more and the screen says LOCKS FULL. A ste
      "und 31 nach oben.",
      "Până la 32 de lock-uri pe pattern; încă unul și ecranul arată LOCKS FULL. Un pas se mută cel mult 7/16 de pas, "
      "toată pista încă 8/16, împreună o jumătate de șaisprezecime. Notele ajung la 32 de semitonuri în jos și 31 în sus."),
-   T("[[SAVE]] writes only what changed: the settings and each pattern are kept apart. USB carries MIDI only.",
-     "[[SAVE]] schreibt nur, was sich geändert hat: Einstellungen und jedes Pattern liegen getrennt. Über USB läuft nur MIDI.",
-     "[[SAVE]] scrie doar ce s-a schimbat: setările și fiecare pattern sunt păstrate separat. Prin USB trece doar MIDI."),
+   T("[[SAVE]] writes only when something changed: the whole project as one object into its slot, a new copy before "
+     "the old one goes, so a power cut while saving never costs the project. USB carries MIDI only.",
+     "[[SAVE]] schreibt nur, wenn sich etwas geändert hat: das ganze Projekt als ein Objekt in seinen Platz, erst eine "
+     "neue Kopie, dann gilt sie; ein Stromausfall beim Speichern kostet nie das Projekt. Über USB läuft nur MIDI.",
+     "[[SAVE]] scrie doar când s-a schimbat ceva: tot proiectul ca un obiect în locul lui, întâi o copie nouă, apoi "
+     "aceasta e cea valabilă; o pană de curent la salvare nu costă niciodată proiectul. Prin USB trece doar MIDI."),
    T("One level of undo per change. A hold on [[SEL]] or NEW of about half a second is the second job: solo, the "
      "whole groove.",
      "Eine Undo-Stufe pro Änderung. [[SEL]] oder NEW etwa eine halbe Sekunde halten löst die zweite Aufgabe aus: "

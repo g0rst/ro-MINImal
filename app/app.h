@@ -12,9 +12,12 @@
 #endif
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms */
 
-/* the store: the settings, each pattern on its own (about 400 bytes packed: core/romi.c "store"), and the
- * platform's panel calibration */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PAT_A, OBJ_PAT_B, OBJ_PAT_C, OBJ_PAT_D, OBJ_NOBJ };
+/* the store: eight project slots (each the whole project in one object, at most 3840 bytes: core/romi.c
+ * romi_blob_get) and the platform's panel calibration. OBJ_SETTINGS and OBJ_PAT_A..D are the layout before the slots
+ * (the settings, each pattern on its own): read once at power-on when no slot holds anything yet, saved into slot 1,
+ * never written again (their sectors are the slots' pool now). An object's number is in its record: keep them */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PAT_A, OBJ_PAT_B, OBJ_PAT_C, OBJ_PAT_D, OBJ_SLOT1, OBJ_SLOT2, OBJ_SLOT3, OBJ_SLOT4,
+       OBJ_SLOT5, OBJ_SLOT6, OBJ_SLOT7, OBJ_SLOT8, OBJ_NOBJ };
 /* Where they live: two 4 KiB sectors (A/B) each. ro:MINImal's own five objects sit in 0xB1000..0xBAFFF, a range
  * that is safe on both boards: on the FM-1 inside fm1-base's data area (0x97000..0xDFFFF, clear of the update's
  * staging at 0xE0000 and of Felucca's settings at 0xFC000), and on the SMK-37 inside the store window the porting
@@ -32,7 +35,19 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PAT_A, OBJ_PAT_B, OBJ_PAT_C, OBJ_PAT_D, OBJ_
 #endif
 #define ROMI_ADDR_PANEL 0xDC000u        /* FM-1: the platform's panel calibration, where fm1-base's template has it */
 #define APP_STORE_MAP {ROMI_ADDR_SETTINGS, ROMI_ADDR_PANEL, ROMI_ADDR_PAT_A, ROMI_ADDR_PAT_B, ROMI_ADDR_PAT_C, \
-                       ROMI_ADDR_PAT_D}
+                       ROMI_ADDR_PAT_D, ROMI_ADDR_SETTINGS, ROMI_ADDR_SETTINGS, ROMI_ADDR_SETTINGS, ROMI_ADDR_SETTINGS, \
+                       ROMI_ADDR_SETTINGS, ROMI_ADDR_SETTINGS, ROMI_ADDR_SETTINGS, ROMI_ADDR_SETTINGS}   /* (the slots: the
+                                                                                     * pool's, these unused) */
+/* The slots share the ten sectors 0xB1000..0xBAFFF (fm1-base's pool, base/device/storage.c): a sector a copy, the
+ * newest copy of each slot current, a save into a free sector (eight slots, two spare: a save never overwrites a
+ * slot's only copy). The same window as before, nothing outside it. The pool sees the old pairs' sectors as broken
+ * (another object's record) and takes them first, after power-on has read them */
+#define APP_STORE_POOL
+#define APP_STORE_POOL_BASE ROMI_ADDR_SETTINGS
+#define APP_STORE_POOL_N 10u
+#define APP_STORE_POOL_OLD 10u          /* (nothing to move in: the old objects are not pooled, the app reads them) */
+#define APP_STORE_POOL_OBJ0 OBJ_SLOT1
+#define APP_STORE_POOL_OBJN 8u
 
 /* the contract: the platform calls these */
 void app_init(void);

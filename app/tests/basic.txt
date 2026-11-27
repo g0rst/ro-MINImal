@@ -48,8 +48,40 @@ expect unsaved 1
 tap SAVE
 wait 50
 expect unsaved 0
-expect store_writes 2
+expect store_writes 1
 reboot
 wait 600
 expect bpm 123
 expect track 0
+# project slots: SAVE held + white key 2 (empty): the project saved into slot 2 too, on in it; a new tempo saved
+# there; SAVE held + white key 1: slot 1 back, its tempo; after a reboot the newest saved slot (2) comes up
+wait 2500
+expect ufo 0
+expect slot 0
+expect slots 1
+press SAVE
+wait 400
+expect slotpage 1
+shot slots.png
+tapkey w1
+wait 50
+release SAVE
+wait 50
+expect store_writes 2
+turn K1 4
+wait 30
+expect bpm 127
+tap SAVE
+wait 50
+expect store_writes 3
+press SAVE
+wait 100
+tapkey w0
+wait 50
+release SAVE
+wait 50
+shot slot1.png
+expect bpm 123
+reboot
+wait 600
+expect bpm 127

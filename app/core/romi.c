@@ -156,6 +156,10 @@ static struct {
     uint8_t sel_used;                   /* track keys were pressed while SEL was held */
     uint32_t new_t;                     /* NEW went down (0: not held, or its hold already acted) */
     uint32_t clr_t;                     /* CLEAR went down (held 2 s: fr3i) */
+    uint32_t save_dn;                   /* SAVE went down (held: the slots page after 0.3 s) */
+    int16_t slot_req;                   /* SAVE held + a white key: the slot asked for (| 0x100: save into it), -1 */
+    int8_t slot_cur;                    /* the slot loaded, -1 none */
+    uint8_t slot_used, slot_show, slot_style[ROMI_SLOTS], slot_bpm[ROMI_SLOTS];
     uint8_t cursor;                     /* the TIMING page: the step its first knob moves */
     uint32_t saved_sum[ROMI_NOBJ];      /* each object's sum as last loaded or saved (0: never) */
     volatile uint8_t evolve;            /* the chain came round in EVOLVE: new variations wanted */
@@ -3247,6 +3251,117 @@ void romi_store_saved(int obj)
     }
 }
 
+/* ---- project slots: a header ('R' 'P' 'J', format 1, gen, style, tempo, the objects' count), then each object of
+ * the store as it packs, its length in two bytes before it ---- */
+uint32_t romi_blob_get(void *dst, uint32_t max, uint32_t gen)
+{
+    uint8_t *d = (uint8_t *)dst;
+    uint32_t n = 13u, k, m, i;
+    if (max < n)
+        return 0;
+    d[0] = 'R'; d[1] = 'P'; d[2] = 'J'; d[3] = 1u;
+    for (i = 0; i < 4u; i++)
+        d[4 + i] = (uint8_t)(gen >> (8u * i));
+    d[8] = R.prj.style;
+    d[9] = R.prj.bpm;
+    d[10] = R.prj.cur_pat;
+    d[11] = R.prj.mode;
+    d[12] = (uint8_t)ROMI_NOBJ;
+    for (k = 0; k < ROMI_NOBJ; k++) {
+        m = pack((int)k, pk);
+        if (n + 2u + m > max)
+            return 0;
+        d[n++] = (uint8_t)m;
+        d[n++] = (uint8_t)(m >> 8);
+        for (i = 0; i < m; i++)
+            d[n++] = pk[i];
+    }
+    return n;
+}
+
+int romi_blob_head(const void *src, uint32_t len, uint32_t *gen, uint32_t *style, uint32_t *bpm)
+{
+    const uint8_t *b = (const uint8_t *)src;
+    if (len < 13u || b[0] != 'R' || b[1] != 'P' || b[2] != 'J' || b[3] != 1u || b[12] != ROMI_NOBJ)
+        return -1;
+    if (gen)
+        *gen = (uint32_t)b[4] | (uint32_t)b[5] << 8 | (uint32_t)b[6] << 16 | (uint32_t)b[7] << 24;
+    if (style)
+        *style = b[8];
+    if (bpm)
+        *bpm = b[9];
+    return 0;
+}
+
+int romi_blob_set(const void *src, uint32_t len)
+{
+    const uint8_t *b = (const uint8_t *)src;
+    uint32_t n = 13u, k, m, was = R.playing;
+    int bad = 0;
+    if (romi_blob_head(src, len, 0, 0, 0))
+        return -1;
+    for (k = 0; k < ROMI_NOBJ; k++) {   /* all there first: a slot cut short is not half loaded */
+        if (n + 2u > len)
+            return -2;
+        m = (uint32_t)b[n] | (uint32_t)b[n + 1] << 8;
+        if (n + 2u + m > len)
+            return -2;
+        n += 2u + m;
+    }
+    for (n = 13u, k = 0; k < ROMI_NOBJ; k++) {
+        m = (uint32_t)b[n] | (uint32_t)b[n + 1] << 8;
+        bad |= romi_store_set((int)k, b + n + 2u, m) != 0;   /* (each on its own, as at power-on) */
+        n += 2u + m;
+    }
+    R.undo_ok = 0;
+    R.aside_ok = R.prj.mode ? 0u : R.aside_ok;
+    if (R.page == ROMI_PG_FREI && !FREI)
+        R.page = ROMI_PG_HOME;
+    if (was)
+        R.want_play = 1;                /* (on from the top, in the project loaded) */
+    return bad ? -3 : 0;
+}
+
+void romi_slots(uint32_t used, int cur)
+{
+    R.slot_used = (uint8_t)used;
+    R.slot_cur = (int8_t)(cur >= 0 && cur < ROMI_SLOTS ? cur : -1);
+}
+
+uint32_t romi_slots_used(void) { return R.slot_used; }
+
+void romi_slot_info(int n, uint32_t style, uint32_t bpm)
+{
+    if (n >= 0 && n < ROMI_SLOTS) {
+        R.slot_style[n] = (uint8_t)style;
+        R.slot_bpm[n] = (uint8_t)bpm;
+        R.slot_used |= (uint8_t)(1u << n);
+    }
+}
+
+int romi_slot_want(void)
+{
+    int r = R.slot_req;
+    R.slot_req = -1;
+    return r;
+}
+
+void romi_slot_done(int slot, int ok, int loaded)
+{
+    static char t[12] = "PROJECT 1";
+    if (slot < 0 || slot >= ROMI_SLOTS)
+        return;
+    t[8] = (char)('1' + slot);
+    if (ok) {
+        R.slot_cur = (int8_t)slot;
+        R.slot_used |= (uint8_t)(1u << slot);
+        R.slot_style[slot] = R.prj.style;
+        R.slot_bpm[slot] = R.prj.bpm;
+    }
+    romi_message(t, !ok ? "FAILED" : loaded ? "LOADED" : "SAVED");
+    R.dirty = ~0u;
+}
+
 romi_project_t *romi_project(void) { return &R.prj; }
 
 /* the project's own defaults for its style: tempo, swing, drift, the sidechain, key and scale, the effects */
@@ -3349,6 +3464,8 @@ void romi_init(uint32_t seed)
     R.mus_g = 1.0f;
     R.boot = 1;
     R.prev_style = ROMI_SUOMI ? ROMI_START_STYLE : 0;
+    R.slot_req = -1;
+    R.slot_cur = -1;
     R.pending_pat = 0xFFu;
     R.solo = -1;
     R.prj.style = ROMI_SUOMI ? ROMI_START_STYLE : 0;   /* the firmware ro:MINImal or suom1saundi */
@@ -4760,6 +4877,39 @@ void romi_draw(uint16_t *px, int strip)
         draw_flyin(f - CRT_FRAMES);
 }
 
+/* SAVE held: the project slots, a white key each: its genre in its colour, its tempo; the one loaded marked */
+static void draw_slots(void)
+{
+    static const char *const GN[7] = {"RO:MINIMAL", "SUOM1SAUNDI", "FRE3TEK", "SCHR4NZ", "P5YDUB", "NEUR0FUNK", "FR3I"};
+    int k;
+    text(4, 30, "PROJECTS", C_FG, 2);
+    text(236 - text_w("SAVE + KEY", 1), 34, "SAVE + KEY", C_MID, 1);
+    for (k = 0; k < ROMI_SLOTS; k++) {
+        int y = 54 + k * 22, used = R.slot_used >> k & 1u, cur = k == R.slot_cur, st = R.slot_style[k] % 7u;
+        uint16_t c = st == 6u ? RGB(176, 124, 255) : FR_GC[st];
+        char nb[4];
+        nb[0] = (char)('1' + k);
+        nb[1] = 0;
+        rect(4, y - 2, 232, 20, cur ? C_LINE : C_BG);
+        rect(8, y, 16, 16, used ? c : C_LINE);
+        text(12, y + 4, nb, used ? 0x0000u : C_MID, 1);
+        if (used) {
+            char bp[4];
+            uint32_t v = R.slot_bpm[k];
+            text(32, y + 4, GN[st], cur ? C_FG : C_MID, 1);
+            bp[0] = (char)('0' + v / 100u % 10u);
+            bp[1] = (char)('0' + v / 10u % 10u);
+            bp[2] = (char)('0' + v % 10u);
+            bp[3] = 0;
+            text(196, y + 4, bp[0] == '0' ? bp + 1 : bp, cur ? C_FG : C_MID, 1);
+        } else {
+            text(32, y + 4, "EMPTY: SAVE HERE", C_DIM, 1);
+        }
+        if (cur)
+            text(222, y + 4, "<", C_ACC, 1);
+    }
+}
+
 /* the mixer (ENV held): six channels, each a fader (its level), a meter (its voice now), its knob; muted ones grey,
  * the group's marked G */
 static void draw_mixer(void)
@@ -4874,6 +5024,10 @@ static void draw_main(uint16_t *px, int strip)
     rect(0, 23, ROMI_W, 1, C_LINE);
     if (R.mixer) {
         draw_mixer();
+        return;
+    }
+    if (R.slot_show) {
+        draw_slots();
         return;
     }
 
@@ -5159,7 +5313,7 @@ static void frei_start(void)
     R.aside_ok = 0;
     R.undo_ok = 0;
     R.unsaved = 1;
-    romi_message("FR3I", "LEER");
+    romi_message("FR3I", "EMPTY");
     R.dirty |= STRIP_ALL;
 }
 
@@ -5453,6 +5607,32 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
     }
     if (!(buttons & 1u << ROMI_B_SAVE))
         R.save_t = 0;
+    if (pressed & 1u << ROMI_B_SAVE)
+        R.save_dn = now_ms ? now_ms : 1u;
+    if (!(buttons & 1u << ROMI_B_SAVE)) {
+        R.save_dn = 0;
+        if (R.slot_show) {
+            R.slot_show = 0;
+            R.dirty |= STRIP_ALL;
+        }
+    } else if (R.save_dn && !R.ufo && !R.mixer && !R.night) {   /* SAVE held: the white keys 1..8 are
+                                         * the project slots. A used one: the project (just saved by the press) for
+                                         * that one; an empty one: this project saved into it too, and on in it */
+        uint32_t k;
+        for (k = 0; k < ROMI_SLOTS; k++)
+            if (kdown >> WK[k] & 1u) {
+                kdown &= ~(1u << WK[k]);
+                R.save_t = 0;           /* (no good night) */
+                if ((int)k != R.slot_cur)
+                    R.slot_req = (int16_t)(k | (R.slot_used >> k & 1u ? 0u : 0x100u));
+            }
+        for (k = 0; k < 16; k++)
+            keys &= ~(1u << WK[k]);     /* (no step held, none toggled) */
+        if (!R.slot_show && now_ms - R.save_dn >= 300u) {
+            R.slot_show = 1;
+            R.dirty |= STRIP_ALL;
+        }
+    }
     if (R.boot) {                       /* power-on: the style's own show, without the tube's collapse */
         R.boot = 0;
         if (ROMI_SUOMI || !STYLE) {
@@ -6189,6 +6369,12 @@ void romi_lights(uint32_t *buttons, uint32_t *keys, uint32_t *dim_buttons, uint3
         }
         if (R.mx_grp)
             k |= 1u << BK[6];
+    } else if (R.slot_show) {           /* the slots: used ones lit, the loaded one blinking with the beat */
+        for (i = 0; i < ROMI_SLOTS; i++)
+            if ((int)i == R.slot_cur)
+                k |= 1u << WK[i];
+            else if (R.slot_used >> i & 1u)
+                dk |= 1u << WK[i];
     } else if (R.keys_mode) {
         k = R.keys;
     } else {
@@ -6242,6 +6428,9 @@ int romi_state(int what)
     case ROMI_Q_KEY_STEP: return key_step();
     case ROMI_Q_SAVER: return R.saver;
     case ROMI_Q_UFO: return R.ufo;
+    case ROMI_Q_SLOT: return R.slot_cur;
+    case ROMI_Q_SLOTS: return R.slot_used;
+    case ROMI_Q_SLOTSHOW: return R.slot_show;
     case ROMI_Q_NIGHT: return R.night;
     case ROMI_Q_MIXER: return R.mixer;
     case ROMI_Q_MASCOT: return R.saver && R.sv_mascot;

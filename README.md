@@ -390,7 +390,8 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | REC | Tasten spielen die Spur chromatisch; bei laufendem Groove werden die Noten aufgenommen |
 | SEQ | zurück zu den Steps und Seite EUCLID: Schläge, Rotation, Chance (stufenlos, 1 bis 100 %), Akzent auf jedem n-ten Schlag oder RANDOM (etwa jeder dritte, zufällig, mindestens einer) |
 | SEQ ein zweites Mal | Seite LINK: die Steps der Spur hängen von einer anderen Spur ab. Quelle und Modus: WITH (nur mit ihren Schlägen), GAPS (nur in ihren Lücken), AFTER (einen Step danach). K3 FOLLOW: die Töne der Spur folgen den Akkorden einer anderen Spur (ab Werk: SUB folgt STAB; OFF schaltet es ab). K4 ACCENT: akzentuierte Schläge einer anderen Spur akzentuieren diese Spur auf demselben Step |
-| SAVE | Projekt im Flash sichern (Einstellungen und Pattern A; B bis D entstehen daraus) |
+| SAVE | Projekt in seinen Platz im Flash sichern (ein Objekt, nur wenn sich etwas geändert hat) |
+| SAVE gehalten (0,3 s) | Seite **PROJECTS**: acht Projektplätze auf den weißen Tasten 1 bis 8, je mit Genre (in dessen Farbe) und Tempo, der geladene markiert; belegte Tasten leuchten. Weiße Taste auf einen belegten Platz: dieses Projekt laden (das aktuelle ist durch den Druck auf SAVE schon gesichert; ein laufender Groove spielt im neuen weiter, von vorn). Auf einen leeren Platz: das aktuelle Projekt dort auch sichern und darin weiterarbeiten („speichern unter“). Mit einer Taste dabei keine gute Nacht. Beim Einschalten kommt der zuletzt gesicherte Platz |
 | SAVE 2 s gehalten | speichern und gute Nacht: Bild zieht sich zusammen (Röhre), Musik blendet mit aus, Schmatzer, „noapte bună“ (bei suom1saundi „hyvää yötä“); dann Bildschirm, Ton und Lichter aus, bis zum Ausschalten. Eine Berührung weckt (und tut sonst nichts). Die Firmware kann das FM-1 nicht selbst ausschalten |
 | Einschalten | die Start-Show des Stils: ro:MINImal fliegt herein (rominimal.fwsc), bei suom1saundi.fwsc landet das UFO; danach Überblendung. Eine Berührung beendet sie und wirkt sofort |
 | PRESETS | Pattern A bis D, im Lauf zum nächsten Takt. Bearbeitet wird immer A, auch wenn B, C oder D läuft |
@@ -410,7 +411,7 @@ meldet sich nicht als Audio-Interface.
 | RAM .data + .bss | 42 348 B | 98 304 B | 43 % |
 | RAM-Pool (Delay, Reverb, Beat Repeat, GRAIN, fm1-base) | 302 276 B | 344 064 B | 88 % |
 | RAM-Code (.ram_text) | 5 100 B | 32 768 B | 16 % |
-| Speicherfenster 0xB1000–0xBAFFF | höchstens 3 149 B (Einstellungen 37 B, A–D je bis 778 B) | 40 960 B | 8 % |
+| Speicherfenster 0xB1000–0xBAFFF | acht Projektplätze, je höchstens 3 272 B (ein volles HARD-Projekt mit allen Locks) in einem eigenen 4-KB-Sektor, zwei Sektoren frei | 40 960 B | 8 von 10 Sektoren |
 
 Last des Renderers: Instruktionen pro Sample mit callgrind gezählt (x86-64, -O2, wie der Core gebaut wird), auf
 den AC79 (Kern r3, 360 MHz, Single-Precision-FPU) umgerechnet mit Faktor 1,6 bis 3,0 (mehr Instruktionen auf
@@ -453,6 +454,14 @@ und PLAY) und Pattern A (682 Bytes, mit 32 Locks 778 Bytes); im HARD-Modus dazu 
 geladen (ohne Slide, die Chance in vier Stufen übernommen). Locks stehen als Liste pro Pattern. Daraus folgen die Grenzen: höchstens
 32 Locks pro Pattern (sonst „LOCKS FULL“), Verschiebung eines Steps ±7/16, Noten −32 bis +31 Halbtöne um den Grundton.
 Ein beschädigtes Objekt lässt das andere unberührt.
+
+**Projektplätze:** Ein Platz ist das ganze Projekt in einem Objekt (Kopf „RPJ“, Zähler der Speichervorgänge, Stil,
+Tempo, dann die fünf Objekte von oben mit ihrer Länge; höchstens 3 272 von 3 840 Bytes). Die acht Plätze teilen sich
+die zehn Sektoren des Fensters als Pool von fm1-base (`base/device/storage.c`, APP_STORE_POOL): jede Sicherung geht in
+einen freien Sektor, erst danach gilt sie, die vorige Kopie bleibt bis dahin stehen (ein Stromausfall beim Schreiben
+kostet nie das Projekt). Beim Einschalten wird der Platz mit dem höchsten Zähler geladen. Die alte Ablage (Einstellungen
+und Pattern A–D je als Sektorpaar) wird beim ersten Start einmal gelesen und als Platz 1 gesichert, danach nie mehr
+geschrieben; ihre Sektoren nimmt der Pool. Das Fenster ist dasselbe wie vorher, nichts außerhalb.
 
 Die Objekte liegen im Flash bei `0xB1000–0xBAFFF`: auf dem FM-1 im Datenbereich von fm1-base, auf dem SMK-37 im
 Fenster, das das Porting-Playbook für zusätzliche Objekte vorsieht. Keins berührt die Bereiche, die auf einem der

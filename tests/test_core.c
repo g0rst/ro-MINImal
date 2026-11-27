@@ -2412,6 +2412,60 @@ int main(int argc, char **argv)
         CHECK(romi_project()->style == 0, "fr3i: GLO held: style %d", romi_project()->style);
     }
 
+    /* project slots: the whole project as one object and back, a full HARD project fits; SAVE held shows the slots
+     * after 0.3 s and turns a white key into a slot (an empty one: save as), no step toggled, no good night */
+    {
+        static uint8_t blob[ROMI_BLOB_MAX], blob2[ROMI_BLOB_MAX];
+        uint32_t n, n2, gen, st, bpm;
+        int k, a, t, i;
+        romi_init(160);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        romi_project()->mode = 1;               /* the biggest: HARD, every step on, every lock used */
+        for (a = 0; a < ROMI_PATTERNS; a++)
+            for (t = 0, k = 0; t < ROMI_TRACKS; t++)
+                for (i = 0; i < ROMI_STEPS; i++) {
+                    romi_project()->pat[a].tr[t].step[i].flags = ROMI_ST_ON;
+                    if (k++ < ROMI_MAX_LOCKS)
+                        romi_project()->pat[a].tr[t].step[i].lock[0] = 50;
+                }
+        n = romi_blob_get(blob, sizeof blob, 7);
+        CHECK(n > 3000 && n <= ROMI_BLOB_MAX, "slot: a full project %u bytes", n);
+        printf("slot: a full HARD project with every lock: %u of %u bytes\n", n, ROMI_BLOB_MAX);
+        CHECK(romi_blob_head(blob, n, &gen, &st, &bpm) == 0 && gen == 7 && st == romi_project()->style &&
+              bpm == romi_project()->bpm, "slot: head gen %u style %u bpm %u", gen, st, bpm);
+        romi_init(161);
+        CHECK(romi_blob_set(blob, n - 1) != 0, "slot: a slot cut short loaded");
+        CHECK(romi_blob_set(blob, n) == 0, "slot: not loaded");
+        n2 = romi_blob_get(blob2, sizeof blob2, 7);
+        CHECK(n2 == n && !memcmp(blob, blob2, n), "slot: not the same project back (%u, %u)", n, n2);
+        /* the UI */
+        romi_init(162);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        romi_slots(1u, 0);
+        held_b |= 1u << ROMI_B_SAVE;
+        for (k = 0; k < 10; k++) frame(0);
+        CHECK(!romi_state(ROMI_Q_SLOTSHOW), "slots: shown at once");
+        for (k = 0; k < 15; k++) frame(0);
+        CHECK(romi_state(ROMI_Q_SLOTSHOW), "slots: not shown after 0.4 s");
+        snprintf(path, sizeof path, "%s/screen-slots.ppm", out);
+        write_screen(path);
+        a = romi_state(ROMI_Q_STEPS_ON);
+        tap_key(4);                             /* white key 3: slot 3, empty: save as */
+        CHECK(romi_slot_want() == (2 | 0x100) && romi_state(ROMI_Q_STEPS_ON) == a, "slots: white key 3");
+        tap_key(0);                             /* white key 1: the slot loaded already: nothing */
+        CHECK(romi_slot_want() == -1, "slots: the loaded slot asked for");
+        for (k = 0; k < 130; k++) frame(0);
+        CHECK(!romi_state(ROMI_Q_NIGHT), "slots: SAVE held with a key: good night");
+        held_b &= ~(1u << ROMI_B_SAVE);
+        frame(0);
+        CHECK(!romi_state(ROMI_Q_SLOTSHOW), "slots: still shown");
+        romi_slot_done(2, 1, 0);
+        CHECK(romi_state(ROMI_Q_SLOT) == 2 && romi_state(ROMI_Q_SLOTS) == 5, "slots: cur %d used %d",
+              romi_state(ROMI_Q_SLOT), romi_state(ROMI_Q_SLOTS));
+    }
+
     /* MIDI: channel 1 plays the kick */
     romi_init(3);
     romi_midi_note(0, 60, 127);

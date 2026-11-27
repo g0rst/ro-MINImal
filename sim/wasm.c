@@ -62,4 +62,18 @@ uint32_t EXPORT(sim_save)(void) { return romi_save_wanted(); }
 uint32_t EXPORT(sim_store_get)(int obj) { return romi_store_get(obj, prj, sizeof prj); }
 int EXPORT(sim_store_set)(int obj, uint32_t len) { return romi_store_set(obj, prj, len); }
 void EXPORT(sim_store_saved)(int obj) { romi_store_saved(obj); }
+/* the project slots (SAVE held + a white key), as the FM-1 keeps them: the whole project in one object */
+uint32_t EXPORT(sim_blob_get)(uint32_t gen) { return romi_blob_get(prj, sizeof prj, gen); }
+int EXPORT(sim_blob_set)(uint32_t len) { return romi_blob_set(prj, len); }
+int EXPORT(sim_blob_head)(uint32_t len)   /* -1, else gen's low 16 bits << 16 | style << 8 | tempo */
+{
+    uint32_t g, st, bpm;
+    if (romi_blob_head(prj, len, &g, &st, &bpm))
+        return -1;
+    return (int)((g & 0x7FFFu) << 16 | st << 8 | bpm);
+}
+void EXPORT(sim_slots)(uint32_t used, int cur) { romi_slots(used, cur); }
+void EXPORT(sim_slot_info)(int n, uint32_t style, uint32_t bpm) { romi_slot_info(n, style, bpm); }
+int EXPORT(sim_slot_want)(void) { return romi_slot_want(); }
+void EXPORT(sim_slot_done)(int n, int ok, int loaded) { romi_slot_done(n, ok, loaded); }
 int EXPORT(sim_state)(int what) { return romi_state(what); }

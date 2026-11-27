@@ -177,6 +177,21 @@ int romi_store_set(int obj, const void *src, uint32_t len);  /* 0 = loaded; else
 uint32_t romi_save_wanted(void);
 void romi_store_saved(int obj);
 
+/* ---- project slots: the whole project as one object, up to ROMI_SLOTS of them (SAVE held + a white key) ---- */
+#define ROMI_SLOTS 8
+#define ROMI_BLOB_MAX 3840u             /* a slot's bytes at most (a full HARD project: about 3.3 KB) */
+uint32_t romi_blob_get(void *dst, uint32_t max, uint32_t gen);   /* the project as a slot's bytes (0: too small);
+                                                                  * gen: the platform's count of saves (the newest
+                                                                  * slot is the one loaded at power-on) */
+int romi_blob_set(const void *src, uint32_t len);   /* 0 = loaded (playing goes on from the top) */
+int romi_blob_head(const void *src, uint32_t len, uint32_t *gen, uint32_t *style, uint32_t *bpm);   /* 0 = a slot */
+void romi_slots(uint32_t used, int cur);           /* bit n: slot n holds a project; cur: the one loaded (-1 none) */
+uint32_t romi_slots_used(void);
+void romi_slot_info(int n, uint32_t style, uint32_t bpm);   /* what the slots page shows of it */
+int romi_slot_want(void);   /* once: -1 nothing, else the slot (0..7) to load, | 0x100: to save the project into
+                             * (an empty slot: save as); the platform does it and calls romi_slot_done */
+void romi_slot_done(int slot, int ok, int loaded);
+
 /* ---- for tests and the simulator ---- */
 int romi_state(int what);
 enum { ROMI_Q_PLAYING, ROMI_Q_TRACK, ROMI_Q_PAGE, ROMI_Q_BPM, ROMI_Q_GSTEP, ROMI_Q_PATTERN, ROMI_Q_KEYS_MODE,
@@ -187,7 +202,7 @@ enum { ROMI_Q_PLAYING, ROMI_Q_TRACK, ROMI_Q_PAGE, ROMI_Q_BPM, ROMI_Q_GSTEP, ROMI
        ROMI_Q_LFOPH = 130,
        ROMI_Q_UFO = 140,               /* (the boot's intro too) */
        ROMI_Q_NIGHT = 141, ROMI_Q_MIXER = 142,
-       ROMI_Q_MASCOT = 143 };           /* the screensaver shows the style's mascot (30 %) instead of its name */   /* MIXER: ENV held, the mixer open */           /* SAVE held 2 s: 1 good night shown, 2 asleep (dark, silent) */             /* GLO held, the style changes: 1 the UFO (to suom1saundi), 2 the fly-in (to ro:MINImal) */           /* + track: its first LFO's phase, 0..999 */
+       ROMI_Q_MASCOT = 143, ROMI_Q_SLOT = 144, ROMI_Q_SLOTS = 145, ROMI_Q_SLOTSHOW = 146 };           /* the screensaver shows the style's mascot (30 %) instead of its name */   /* MIXER: ENV held, the mixer open */           /* SAVE held 2 s: 1 good night shown, 2 asleep (dark, silent) */             /* GLO held, the style changes: 1 the UFO (to suom1saundi), 2 the fly-in (to ro:MINImal) */           /* + track: its first LFO's phase, 0..999 */
 romi_project_t *romi_project(void);
 
 #endif

@@ -206,6 +206,9 @@ sec("Ensimmäinen minuutti", "Die erste Minute", "wa'DIch tup",
             L("<b>HOME</b> ja nupit: TEMPO, SWING, DRIFT, DUCK.", "<b>HOME</b> und die Regler: TEMPO, SWING, DRIFT, DUCK.", "<b>HOME</b>: TEMPO, SWING, DRIFT, DUCK."),
             L("<b>SAVE</b>: tallenna. Pidä 2 sekuntia: tallenna ja <b>hyvää yötä</b>.", "<b>SAVE</b>: speichern. 2 Sekunden halten: speichern und <b>hyvää yötä</b>.",
               "<b>SAVE</b>: pol. cha' lup: <b>maj ram</b>."),
+            L("<b>SAVE</b> pohjassa + valkoinen kosketin 1–8: kahdeksan projektipaikkaa. Täysi paikka: lataa; tyhjä: tallenna nimellä.",
+              "<b>SAVE</b> halten + weiße Taste 1–8: acht Projektplätze. Belegt: laden; leer: speichern unter.",
+              "<b>SAVE</b> + leQmey chIS 1–8: jInmol chorgh. teblu': yIlI'; chIm: yIpol."),
             L("<b>CLEAR</b> (seitsemäs musta) pidä 2 sekuntia: <b>fr3i</b>, tyhjä projekti genrejen yli; raidat pitävät "
               "suom1saundin äänet ja sekoittuvat muihin genreihin.",
               "<b>Spur leeren</b> (siebte schwarze) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt jenseits der Genres; die "

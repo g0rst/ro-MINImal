@@ -42,9 +42,15 @@ _Static_assert(ROMI_ADDR_PAT_A >= ROMI_ADDR_SETTINGS + ROMI_PAIR && ROMI_ADDR_PA
                ROMI_ADDR_PAT_C >= ROMI_ADDR_PAT_B + ROMI_PAIR && ROMI_ADDR_PAT_D >= ROMI_ADDR_PAT_C + ROMI_PAIR &&
                (ROMI_ADDR_PANEL >= ROMI_ADDR_PAT_D + ROMI_PAIR || ROMI_ADDR_PANEL + ROMI_PAIR <= ROMI_ADDR_SETTINGS),
                "flash map: two objects overlap");
-_Static_assert(OBJ_NOBJ == 6, "flash map: a new object needs its place above and its asserts");
+_Static_assert(OBJ_NOBJ == 14 && APP_STORE_POOL_OBJ0 == OBJ_SLOT1 && APP_STORE_POOL_OBJN == ROMI_SLOTS,
+               "flash map: a new object needs its place above and its asserts");
+_Static_assert(APP_STORE_POOL_BASE == 0xB1000u && APP_STORE_POOL_BASE + APP_STORE_POOL_N * 0x1000u == 0xBB000u &&
+               APP_STORE_POOL_N >= ROMI_SLOTS + 2u, "flash map: the slots' pool is ro:MINImal's window, no more, two spare");
+_Static_assert(ROMI_BLOB_MAX <= PLAT_STORE_MAX, "a slot fits a store object");
 
-static uint8_t prj_buf[ROMI_OBJ_MAX];
+static uint8_t prj_buf[ROMI_BLOB_MAX];
+static uint32_t slot_gen;                           /* the newest save's count (in its slot's header) */
+static int slot_cur = -1;                           /* the slot loaded, -1 none yet */
 /* the core's objects (0 the settings, 1..4 patterns A..D) as the platform's */
 static const uint8_t PLAT_OBJ[ROMI_NOBJ] = {OBJ_SETTINGS, OBJ_PAT_A, OBJ_PAT_B, OBJ_PAT_C, OBJ_PAT_D};
 
@@ -70,15 +76,52 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void) { romi_panic(); }
 
 /* ------------------------------------------------------------------- boot --- */
+/* the project into slot n: 0 = written */
+static int slot_save(int n)
+{
+    uint32_t len = romi_blob_get(prj_buf, sizeof prj_buf, slot_gen + 1u), k;
+    if (!len || plat_store_save(OBJ_SLOT1 + (uint32_t)n, prj_buf, len) != 0)
+        return -1;
+    slot_gen++;
+    for (k = 0; k < ROMI_NOBJ; k++)
+        romi_store_saved((int)k);
+    romi_slot_info(n, romi_project()->style, romi_project()->bpm);
+    return 0;
+}
+
 void app_init(void)
 {
-    int n, k;
+    int n, k, best = -1;
+    uint32_t used = 0, gen, st, bpm, best_gen = 0;
     romi_init(plat_ticks24() ^ 0x524F4D49u);
-    for (k = 0; k < ROMI_NOBJ; k++) {               /* each on its own: a damaged pattern leaves the others */
-        n = plat_store_load(PLAT_OBJ[k], prj_buf, sizeof prj_buf);
-        if (n > 0)
-            (void)romi_store_set(k, prj_buf, (uint32_t)n);   /* refused (another version, damaged): fresh stays */
+    for (k = 0; k < ROMI_SLOTS; k++) {              /* the slots: which hold a project, the newest */
+        n = plat_store_load(OBJ_SLOT1 + (uint32_t)k, prj_buf, sizeof prj_buf);
+        if (n <= 0 || romi_blob_head(prj_buf, (uint32_t)n, &gen, &st, &bpm))
+            continue;
+        used |= 1u << k;
+        romi_slot_info(k, st, bpm);
+        if (best < 0 || gen > best_gen)
+            best = k, best_gen = gen;
     }
+    slot_gen = best_gen;
+    if (best >= 0) {
+        n = plat_store_load(OBJ_SLOT1 + (uint32_t)best, prj_buf, sizeof prj_buf);
+        if (n > 0)
+            (void)romi_blob_set(prj_buf, (uint32_t)n);
+        slot_cur = best;
+    } else {                                        /* none yet: the layout before, object by object, into slot 1 */
+        int any = 0;
+        for (k = 0; k < ROMI_NOBJ; k++) {           /* each on its own: a damaged pattern leaves the others */
+            n = plat_store_load(PLAT_OBJ[k], prj_buf, sizeof prj_buf);
+            if (n > 0 && romi_store_set(k, prj_buf, (uint32_t)n) == 0)
+                any = 1;
+        }
+        if (any && slot_save(0) == 0) {
+            slot_cur = 0;
+            used |= 1u;
+        }
+    }
+    romi_slots(used, slot_cur);
 }
 
 /* --------------------------------------------------------------------- UI --- */
@@ -108,19 +151,39 @@ void app_ui_init(void)
 void app_frame(void)
 {
     uint32_t dirty, s, mask;
-    int k, failed = 0;
+    int failed = 0;
     input();
-    mask = romi_save_wanted();                       /* only the objects that changed: each write holds the sound */
-    for (k = 0; k < ROMI_NOBJ; k++)
-        if (mask >> k & 1u) {
-            uint32_t n = romi_store_get(k, prj_buf, sizeof prj_buf);
-            if (n && plat_store_save(PLAT_OBJ[k], prj_buf, n) == 0)
-                romi_store_saved(k);
-            else
-                failed = 1;
-        }
+    mask = romi_save_wanted();                       /* something changed: the project into its slot (one write;
+                                                      * it holds the sound for a moment) */
+    if (mask) {
+        if (slot_cur < 0)
+            slot_cur = 0;
+        failed = slot_save(slot_cur) != 0;
+        if (!failed)
+            romi_slots(romi_slots_used(), slot_cur);
+    }
     if (failed)
         romi_message("SAVE", "FAILED");
+    {                                                /* SAVE held + a white key: another slot */
+        int want = romi_slot_want();
+        if (want >= 0) {
+            int n = want & 0xFF, ok;
+            if (want & 0x100) {                      /* an empty one: the project saved into it, on in it */
+                ok = slot_save(n) == 0;
+                if (ok)
+                    slot_cur = n;
+                romi_slot_done(n, ok, 0);
+            } else {
+                int len = plat_store_load(OBJ_SLOT1 + (uint32_t)n, prj_buf, sizeof prj_buf);
+                uint32_t f = plat_lock();            /* (the audio waits: the project changes all at once) */
+                ok = len > 0 && romi_blob_set(prj_buf, (uint32_t)len) == 0;
+                plat_unlock(f);
+                if (ok)
+                    slot_cur = n;
+                romi_slot_done(n, ok, 1);
+            }
+        }
+    }
     dirty = romi_dirty();
     for (s = 0; s < ROMI_STRIPS; s++)
         if (dirty >> s & 1u) {
@@ -146,7 +209,8 @@ int app_expect(const char *what, int *got)
     static const struct { const char *name; int q; } Q[] = {
         {"playing", ROMI_Q_PLAYING}, {"track", ROMI_Q_TRACK}, {"page", ROMI_Q_PAGE}, {"bpm", ROMI_Q_BPM},
         {"pattern", ROMI_Q_PATTERN}, {"keys_mode", ROMI_Q_KEYS_MODE}, {"len", ROMI_Q_LEN},
-        {"steps", ROMI_Q_STEPS_ON}, {"mute", ROMI_Q_MUTE}, {"unsaved", ROMI_Q_UNSAVED},
+        {"steps", ROMI_Q_STEPS_ON}, {"mute", ROMI_Q_MUTE}, {"unsaved", ROMI_Q_UNSAVED}, {"ufo", ROMI_Q_UFO},
+        {"slot", ROMI_Q_SLOT}, {"slots", ROMI_Q_SLOTS}, {"slotpage", ROMI_Q_SLOTSHOW},
     };
     uint32_t i;
     for (i = 0; i < sizeof Q / sizeof Q[0]; i++)
