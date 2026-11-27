@@ -65,6 +65,11 @@ void app_ui_init(void);
 void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
+int app_backup_playing(void);           /* backup and restore (base/device/backup.c) */
+void app_backup_flush(void);
+void app_backup_hold(int on);
+void app_backup_restored(void);
+extern uint8_t romi_io_buf[];           /* APP_BACKUP_BUF */
 
 /* the host simulator's checks (app/tests/basic.txt) */
 #define APP_HOST_EXPECT
