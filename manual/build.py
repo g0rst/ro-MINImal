@@ -472,6 +472,25 @@ p(T("The master, on GROOVE 2 ([[HOME]] twice): FILTER, one knob, low-pass to the
     "Suma, pe GROOVE 2 ([[HOME]] de două ori): FILTER, un buton, low-pass la stânga, high-pass la dreapta, oprit la "
     "mijloc; BASS adaugă încă o dată joasele sub 100 Hz, până la circa +9 dB; perechea lui pentru sus e AIR pe [[GLO]] de două ori, butonul 3: tot ce e peste circa 2,5 kHz încă o dată, până la +6 dB (31 % la pornire: prezență și aer). BEAT REPEAT: ține [[SEL]] și o clapă "
     "albă 1–4, iar suma repetă din acel moment o pătrime, optime, șaisprezecime sau treizecidoime până dai drumul."))
+p(T("PERFORM: hold [[SEL]] and white keys 5 to 8, as long as you hold them, several at once too. 5 TAPE STOP: the "
+    "whole slows to a halt in about a beat, the groove runs on underneath and is back when you let go. 6 SWEEP: a "
+    "resonant low-pass closes over two bars. 7 FREEZE: a fifth of a second of the mix into the reverb, then it "
+    "stands. 8 THROW: everything into the echo, the repeats run out after you let go. SCENES: [[SEL]] and black key 7 "
+    "stores scene A, black key 8 scene B (every track's sound, level, pan, sends and filter in all patterns, and the "
+    "master's filter, echo, room and air); [[SEL]] and [[PRESETS]] then morph from one to the other.",
+    "PERFORM: [[SEL]] halten und weiße Tasten 5 bis 8, solange du hältst, auch mehrere zugleich. 5 TAPE STOP: Die "
+    "ganze Summe bremst in etwa einer Viertel bis zum Stillstand, der Groove läuft darunter weiter und ist beim "
+    "Loslassen wieder da. 6 SWEEP: Ein resonanter Tiefpass schließt über zwei Takte. 7 FREEZE: Eine Fünftelsekunde "
+    "der Summe in den Hall, dann steht er. 8 THROW: Alles ins Echo, die Wiederholungen laufen nach dem Loslassen aus. "
+    "SZENEN: [[SEL]] und die schwarze Taste 7 speichern Szene A, die 8 Szene B (Klang, Pegel, Pan, Sends und Filter "
+    "jeder Spur in allen Patterns, dazu Filter, Echo, Raum und Luft der Summe); [[SEL]] und [[PRESETS]] morphen dann "
+    "von der einen zur anderen.",
+    "PERFORM: ține [[SEL]] și clapele albe 5 – 8, cât timp le ții, și mai multe deodată. 5 TAPE STOP: toată suma "
+    "frânează până la oprire în circa o pătrime, groove-ul merge mai departe dedesubt și revine când dai drumul. 6 "
+    "SWEEP: un low-pass rezonant se închide în două măsuri. 7 FREEZE: o cincime de secundă din sumă în reverb, apoi "
+    "stă. 8 THROW: totul în ecou, repetițiile se sting după ce dai drumul. SCENE: [[SEL]] și clapa neagră 7 salvează "
+    "scena A, 8 scena B (sunetul, nivelul, pan-ul, send-urile și filtrul fiecărei piste în toate pattern-urile, plus "
+    "filtrul, ecoul, camera și aerul sumei); [[SEL]] și [[PRESETS]] fac apoi morph de la una la alta."))
 p(T("Tracks 5 and 6 are free: [[HOME]] twice, GROOVE 2, knobs 1 and 2, and each plays STAB (FM chords), CLICK "
     "(noise grains), 8-BIT (a sound chip), NOISE (hiss, risers, the clap) or VOX (a voice), two of the same too. A new engine brings its sound and a pattern in its rules and comes in muted: [[SEL]] brings it in when the "
     "moment is right; undo brings the old one back. The track changes in all four patterns (in HARD the new track "

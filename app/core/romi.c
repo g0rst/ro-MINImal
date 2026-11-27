@@ -103,6 +103,7 @@ typedef struct { float amp, ac, lp, bp, fc, q, pan, vel; } click_v;
 
 typedef struct { float g, k, a1, a2, a3, ic1, ic2; } tsvf_t;   /* a TPT state-variable filter's state (tsvf_set) */
 
+#define SC_N 13                         /* a scene's values a track: p0..3, q1..3, level, dly, rev, cutoff, reso, pan */
 static struct {
     romi_project_t prj;
     /* audio */
@@ -143,6 +144,14 @@ static struct {
     float mf_low[2], mf_band[2], mb_lp[2], ma_lp[2];   /* the master filter (a state-variable a side), the bass shelf */
     volatile int8_t br_req;             /* BEAT REPEAT: -1 off, 0..3 a length asked for (SEL + white key 1..4) */
     int8_t br_on;                       /* the length repeating, -1 none */
+    volatile uint8_t pfx;               /* PERFORM (SEL + white keys 5..8, held): bit 0 TAPE STOP, 1 SWEEP, 2 FREEZE,
+                                         * 3 THROW */
+    float ts_rate, ts_rd, ts_x;         /* TAPE STOP: the tape's speed, where it reads (behind the write), the mix */
+    uint32_t ts_w;
+    float sw_a, fz_in;                  /* SWEEP: how far closed (0..1); FREEZE: the mix still going in (s left) */
+    uint8_t sc_ok, sc_mx;               /* SCENES: bit 0 A stored, bit 1 B; the morph between them, 0..127 */
+    uint8_t scene[2][ROMI_PATTERNS][ROMI_TRACKS][SC_N];   /* each: per pattern and track the sound and its mix */
+    uint8_t scene_m[2][4];              /* and the master: FILTER, D.FDBK, R.SIZE, AIR */
     uint32_t br_len, br_pos;            /* its length, its place (first recorded, then looped) */
     float br_x;                         /* the crossfade into and out of the repeat */
     shape_t shape[ROMI_TRACKS];
@@ -1289,7 +1298,7 @@ static inline int16_t br_s(float x)
     x *= 16384.0f;
     return (int16_t)(x > 32767.0f ? 32767.0f : x < -32768.0f ? -32768.0f : x);
 }
-static void master_block(float slen, float *mf, float *mq, int *mode)
+static void master_block(float slen, uint32_t nfr, float *mf, float *mq, int *mode)
 {
     int8_t rq = R.br_req;
     if (rq != R.br_on) {                /* a new repeat (or none): start recording it */
@@ -1301,6 +1310,18 @@ static void master_block(float slen, float *mf, float *mq, int *mode)
         R.br_on = rq;
     }
     *mode = 0;
+    if (R.pfx & 2u || R.sw_a > 0.001f) {   /* SWEEP: a low-pass closing to 150 Hz over two bars while held, resonant;
+                                         * let go, it opens in a moment */
+        float fc, step = (float)nfr / (slen * 32.0f);
+        R.sw_a = R.pfx & 2u ? (R.sw_a + step > 1.0f ? 1.0f : R.sw_a + step) : R.sw_a * 0.8f;
+        fc = 18000.0f * fexp2(-R.sw_a * 6.9f);
+        *mf = 2.0f * fsin(fc * 0.5f * INV_SR);
+        if (*mf > 0.95f)
+            *mf = 0.95f;
+        *mq = 1.2f - R.sw_a * 0.9f;
+        *mode = 1;
+        return;
+    }
     if (R.prj.filter < 62 || R.prj.filter > 66) {
         float fc, a;
         if (R.prj.filter < 64) {        /* low-pass: 18 kHz at the middle down to about 50 Hz */
@@ -1635,8 +1656,9 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     float s16 = step_samples(), gain = (float)gain_q12 * (8388607.0f / 4096.0f);
     float duck_amt = (float)R.prj.duck * (0.9f / 127.0f), duck_c = decay_coef(pmap((float)R.prj.sc_rel, 0.03f, 3.7f));
     float sc[ROMI_TRACKS], mx_to[ROMI_TRACKS];
-    float fb = (float)R.prj.dly_fb * (0.85f / 127.0f);
-    float rfb = 0.70f + (float)R.prj.rev_size * (0.27f / 127.0f), damp = 0.05f + (float)R.prj.rev_damp * (0.7f / 127.0f);
+    float fb = R.pfx & 8u ? 0.9f : (float)R.prj.dly_fb * (0.85f / 127.0f);   /* (THROW: the echoes run on) */
+    float rfb = R.pfx & 4u ? 0.997f : 0.70f + (float)R.prj.rev_size * (0.27f / 127.0f);   /* (FREEZE: held) */
+    float damp = R.pfx & 4u ? 0.02f : 0.05f + (float)R.prj.rev_damp * (0.7f / 127.0f);
     static const float DMUL[3] = {1.0f, 2.0f, 3.0f};
     uint32_t dl = (uint32_t)(s16 * DMUL[R.prj.dly_time > 2 ? 2 : R.prj.dly_time]), dr;
     while (dl > DLY_LEN - 8u)           /* a slow tempo: the next shorter note value that fits */
@@ -1669,7 +1691,7 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         sl_any |= PAT->tr[k].sl_mode;
     if (sl_any)
         slice_block(sl_step);
-    master_block(sl_step, &mf, &mq, &mmode);
+    master_block(sl_step, n, &mf, &mq, &mmode);
     for (i = 0; i < 2u; i++)            /* NOISE: its knobs heard while it sweeps */
         if (PAT->tr[ROMI_STAB + i].engine == ROMI_ENG_NOISE && NZ[i].amp > 0.0f)
             noise_live((int)i, PAT->tr[ROMI_STAB + i].p, PAT->tr[ROMI_STAB + i].q);
@@ -1892,6 +1914,19 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             sr += y * R.bus[k].sr;
         }
 
+        if (R.pfx & 8u)                 /* THROW: all of it into the echo while held */
+            sd += (l + r) * 0.5f;
+        if (R.pfx & 4u) {               /* FREEZE: a fifth of a second of the mix into the reverb, then nothing new */
+            if (R.fz_in > 0.0f) {
+                sr += (l + r) * 0.6f;
+                R.fz_in -= INV_SR;
+            } else {
+                sr = 0.0f;
+            }
+        } else {
+            R.fz_in = 0.2f;
+        }
+
         /* delay: one line, two taps (left the full time, right two thirds of it), filtered feedback */
         dly_l = (float)dly_buf[(R.dly_w - dl) & (DLY_LEN - 1u)] * (1.0f / 16384.0f);
         dly_r = (float)dly_buf[(R.dly_w - dr) & (DLY_LEN - 1u)] * (1.0f / 16384.0f);
@@ -1924,6 +1959,48 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         r += dly_r + rr * duck;
         if (mmode || R.prj.bass || R.prj.air || R.br_on >= 0 || R.br_x > 0.0f)
             master_run(&l, &r, mf, mq, mmode);
+        if (R.pfx & 1u || R.ts_x > 0.0f) {   /* TAPE STOP: the tape slows to a halt in about a beat (the beat repeat's
+                                         * buffer as its tape: not both at once); let go, the music is back */
+            uint32_t w;
+            float rp, fr, a, b, ol, orr;
+            if (R.pfx & 1u && R.br_on < 0) {
+                if (R.ts_x <= 0.0f) {
+                    R.ts_rate = 1.0f;
+                    R.ts_w = 0;
+                    R.ts_rd = 0.0f;
+                }
+                R.ts_x += (1.0f - R.ts_x) * 0.02f;
+                R.ts_rate -= 1.0f / (s16 * 4.0f);
+                if (R.ts_rate < 0.0f)
+                    R.ts_rate = 0.0f;
+            } else {
+                R.ts_x -= 0.002f;
+                if (R.ts_x < 0.0f)
+                    R.ts_x = 0.0f;
+            }
+            w = R.ts_w % BR_MAX;
+            br_buf[0][w] = br_s(l);
+            br_buf[1][w] = br_s(r);
+            R.ts_w++;
+            R.ts_rd += R.ts_rate;
+            if (R.ts_rd > (float)R.ts_w - 1.0f)
+                R.ts_rd = (float)R.ts_w - 1.0f;
+            if ((float)R.ts_w - R.ts_rd > (float)(BR_MAX - 4u))
+                R.ts_rd = (float)R.ts_w - (float)(BR_MAX - 4u);
+            rp = R.ts_rd;
+            w = (uint32_t)rp;
+            fr = rp - (float)w;
+            a = (float)br_buf[0][w % BR_MAX];
+            b = (float)br_buf[0][(w + 1u) % BR_MAX];
+            ol = (a + (b - a) * fr) * (1.0f / 16384.0f);
+            a = (float)br_buf[1][w % BR_MAX];
+            b = (float)br_buf[1][(w + 1u) % BR_MAX];
+            orr = (a + (b - a) * fr) * (1.0f / 16384.0f);
+            ol *= R.ts_rate < 0.15f ? R.ts_rate * (1.0f / 0.15f) : 1.0f;   /* (it fades as it stops) */
+            orr *= R.ts_rate < 0.15f ? R.ts_rate * (1.0f / 0.15f) : 1.0f;
+            l += (ol - l) * R.ts_x;
+            r += (orr - r) * R.ts_x;
+        }
 #if ROMI_SUOMI
         if (TEKV) {                     /* FRE3tek: memetek's master: a tanh drive, a crusher (10 bits, a third of the
                                          * rate), a compressor at -10 dB, 6:1, 3 ms attack, 250 ms release. schr4nz:
@@ -5621,6 +5698,48 @@ static void show_to(int to, uint32_t now_ms)
     R.dirty |= STRIP_ALL;
 }
 
+/* SCENES (SEL + black key 7 or 8: store A or B; SEL + PRESET: morph from A to B): the sound and the mix of every
+ * track in every pattern, and the master's filter, echo, room and air. The morph writes the live values (UNDO-less,
+ * saved with SAVE as they are); the scenes themselves live until power-off */
+static uint8_t *sc_val(romi_track_t *tr, int i)
+{
+    return i < 4 ? &tr->p[i] : i < 7 ? &tr->q[i - 3] : i == 7 ? &tr->level : i == 8 ? &tr->dly : i == 9 ? &tr->rev
+         : i == 10 ? &tr->fcut : i == 11 ? &tr->fres : &tr->pan;
+}
+static uint8_t *sc_mval(int i)
+{
+    return i == 0 ? &R.prj.filter : i == 1 ? &R.prj.dly_fb : i == 2 ? &R.prj.rev_size : &R.prj.air;
+}
+static void scene_store(int w)
+{
+    int a, t, i;
+    for (a = 0; a < ROMI_PATTERNS; a++)
+        for (t = 0; t < ROMI_TRACKS; t++)
+            for (i = 0; i < SC_N; i++)
+                R.scene[w][a][t][i] = *sc_val(&R.prj.pat[a].tr[t], i);
+    for (i = 0; i < 4; i++)
+        R.scene_m[w][i] = *sc_mval(i);
+    R.sc_ok |= (uint8_t)(1u << w);
+    R.sc_mx = (uint8_t)(w ? 127 : 0);
+    romi_message("SCENE", w ? "B STORED" : "A STORED");
+}
+static void scene_morph(void)
+{
+    int a, t, i, m = R.sc_mx;
+    for (a = 0; a < ROMI_PATTERNS; a++)
+        for (t = 0; t < ROMI_TRACKS; t++)
+            for (i = 0; i < SC_N; i++) {
+                int x = R.scene[0][a][t][i], y = R.scene[1][a][t][i];
+                *sc_val(&R.prj.pat[a].tr[t], i) = (uint8_t)(x + ((y - x) * m + (y > x ? 63 : -63)) / 127);
+            }
+    for (i = 0; i < 4; i++) {
+        int x = R.scene_m[0][i], y = R.scene_m[1][i];
+        *sc_mval(i) = (uint8_t)(x + ((y - x) * m + (y > x ? 63 : -63)) / 127);
+    }
+    for (t = 0; t < ROMI_TRACKS; t++)
+        bus_update(t);
+}
+
 void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uint32_t now_ms)
 {
     static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
@@ -6085,6 +6204,21 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         changed();
     }
 mixer_pre:
+    if (e_pre && (buttons & 1u << ROMI_B_SEL) && R.sel_t && R.sc_ok == 3u && !R.mixer) {   /* SEL + PRESET: the morph */
+        static char mt[8] = "A    B";
+        int m = clampi((int)R.sc_mx + e_pre * 4, 0, 127);
+        R.sel_used = 1;
+        if (m != R.sc_mx) {
+            R.sc_mx = (uint8_t)m;
+            scene_morph();
+            mt[1] = (char)(m < 16 ? '<' : '-');
+            mt[2] = (char)(m >= 32 && m < 96 ? '|' : '-');
+            mt[3] = (char)(m >= 112 ? '>' : '-');
+            romi_message("MORPH", mt);
+            changed();
+        }
+        e_pre = 0;
+    }
     if (e_pre) {                        /* the pattern: at the next bar while playing */
         int cur = R.pending_pat != 0xFFu ? R.pending_pat : R.prj.cur_pat;
         int p = clampi(cur + e_pre, 0, ROMI_PATTERNS - 1);
@@ -6280,12 +6414,24 @@ mixer_pre:
                 }
             }
     } else {
-        if (buttons & 1u << ROMI_B_SEL) {   /* SEL held: white keys 1..4 repeat the master (a beat .. a 32nd) */
+        if (buttons & 1u << ROMI_B_SEL) {   /* SEL held: white keys 1..4 repeat the master (a beat .. a 32nd), 5..8
+                                             * PERFORM: tape stop, a filter sweep, the reverb frozen, an echo throw */
             int8_t rq = -1;
+            uint8_t px = 0;
             for (i = 0; i < 4; i++)
                 if (keys >> WK[i] & 1u)
                     rq = (int8_t)i;
-            if (rq >= 0)
+            for (i = 0; i < 4; i++)
+                if (keys >> WK[4 + i] & 1u)
+                    px |= (uint8_t)(1u << i);
+            if (px & ~R.pfx) {
+                static const char *const PFN[4] = {"TAPE STOP", "SWEEP", "FREEZE", "THROW"};
+                for (i = 0; i < 4; i++)
+                    if ((px & ~R.pfx) >> i & 1u)
+                        romi_message("PERFORM", PFN[i]);
+            }
+            R.pfx = px;
+            if (rq >= 0 || px)
                 R.sel_used = R.step_edited = 1;   /* (no solo at SEL's release, no step toggled at the key's) */
             if (rq != R.br_req) {
                 static const char *const BRN[4] = {"1/4", "1/8", "1/16", "1/32"};
@@ -6294,7 +6440,8 @@ mixer_pre:
                     romi_message("REPEAT", BRN[rq]);
             }
         } else {
-            R.br_req = -1;              /* (SEL let go: the repeat ends) */
+            R.br_req = -1;              /* (SEL let go: the repeat ends, and PERFORM) */
+            R.pfx = 0;
         }
         for (i = 0; i < 16; i++)        /* a white key is a step: a tap toggles it */
             if (kup >> WK[i] & 1u) {
@@ -6315,7 +6462,10 @@ mixer_pre:
         for (i = 0; i < 11; i++) {
             if (!(kdown >> BK[i] & 1u))
                 continue;
-            if (i < ROMI_TRACKS && (buttons & 1u << ROMI_B_SEL) && R.sel_t) {
+            if ((i == 6 || i == 7) && (buttons & 1u << ROMI_B_SEL) && R.sel_t) {   /* SEL + black 7 / 8: a scene */
+                scene_store((int)i - 6);
+                R.sel_used = 1;
+            } else if (i < ROMI_TRACKS && (buttons & 1u << ROMI_B_SEL) && R.sel_t) {
                 /* SEL held: the track key mutes its track or lets it play, the selection stays */
                 EDT->tr[i].mute ^= 1u;
                 R.sel_used = 1;

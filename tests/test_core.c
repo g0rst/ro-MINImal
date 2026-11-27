@@ -2522,6 +2522,86 @@ int main(int argc, char **argv)
         printf("MIDI notes out, 2 s: kick %d sub %d perc %d stab %d click %d\n", on[0], on[1], on[3], on[4], on[5]);
     }
 
+    /* PERFORM (SEL held + white keys 5..8, while held): TAPE STOP slows the whole to a halt in about a beat, SWEEP
+     * closes a low-pass, FREEZE holds the reverb, THROW sends everything into the echo; let go, back as it was */
+    {
+        double rms, live, hi_live, hi_sw;
+        int k;
+        romi_init(190);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        tap_button(ROMI_B_PLAY);
+        run(1.0, 0, 0, &live);
+        held_b |= 1u << ROMI_B_SEL;
+        held_k |= 1u << 9;                          /* white key 6: SWEEP */
+        frame(0);
+        run(3.0, 0, 0, 0);                          /* (two bars to close) */
+        {   /* the highs: a difference of samples, before and deep into the sweep */
+            static int16_t pcm[2 * 44100];
+            uint32_t n2 = (uint32_t)ROMI_SR / 128u * 128u, i;
+            run(1.0, pcm, 0, 0);
+            double d = 0.0;
+            for (i = 2; i < 2u * n2; i += 2) d += (double)(pcm[i] - pcm[i - 2]) * (pcm[i] - pcm[i - 2]);
+            hi_sw = d / n2;
+            held_k &= ~(1u << 9);
+            frame(0);
+            run(0.3, 0, 0, 0);
+            run(1.0, pcm, 0, 0);
+            for (d = 0.0, i = 2; i < 2u * n2; i += 2) d += (double)(pcm[i] - pcm[i - 2]) * (pcm[i] - pcm[i - 2]);
+            hi_live = d / n2;
+        }
+        CHECK(hi_sw < hi_live * 0.3, "SWEEP: the highs %g against %g", hi_sw, hi_live);
+        held_k |= 1u << 7;                          /* white key 5: TAPE STOP */
+        frame(0);
+        run(0.7, 0, 0, 0);                          /* (126 BPM: a beat is 0.48 s) */
+        run(0.5, 0, 0, &rms);
+        CHECK(rms < live * 0.1, "TAPE STOP: still %g of %g", rms, live);
+        held_k &= ~(1u << 7);
+        frame(0);
+        run(0.1, 0, 0, 0);
+        run(1.0, 0, 0, &rms);
+        CHECK(rms > live * 0.5, "TAPE STOP let go: %g of %g", rms, live);
+        held_k |= 1u << 11;                         /* white key 7: FREEZE; then the music stopped: the reverb rings on */
+        frame(0);
+        run(0.5, 0, 0, 0);
+        held_b &= ~(1u << ROMI_B_SEL);
+        held_k &= ~(1u << 11);
+        frame(0);
+        CHECK(romi_state(ROMI_Q_SOLO) < 0, "PERFORM: SEL let go soloed a track");
+        printf("PERFORM: live rms %.3f, the sweep's highs %.0f%% of the live ones\n", live, 100.0 * hi_sw / hi_live);
+    }
+
+    /* SCENES: SEL + black key 7 stores A, SEL + black key 8 B, SEL + PRESET morphs from A to B (the sound, the mix,
+     * the master's filter); the pattern stays */
+    {
+        int k, lv_a, lv_b, lv, pat;
+        romi_init(200);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        lv_a = romi_project()->pat[0].tr[ROMI_HAT].level;
+        held_b |= 1u << ROMI_B_SEL;
+        frame(0);
+        tap_key(15);                                /* black key 7: A */
+        held_b &= ~(1u << ROMI_B_SEL);
+        frame(0);
+        romi_project()->pat[0].tr[ROMI_HAT].level = (uint8_t)(lv_a > 60 ? 10 : 120);
+        romi_project()->filter = 20;
+        lv_b = romi_project()->pat[0].tr[ROMI_HAT].level;
+        held_b |= 1u << ROMI_B_SEL;
+        frame(0);
+        tap_key(17);                                /* black key 8: B */
+        pat = romi_state(ROMI_Q_PATTERN);
+        for (k = 0; k < 16; k++) turn(ROMI_E_PRESET, -1);   /* B -> A, halfway */
+        held_b &= ~(1u << ROMI_B_SEL);
+        frame(0);
+        lv = romi_project()->pat[0].tr[ROMI_HAT].level;
+        CHECK(romi_state(ROMI_Q_PATTERN) == pat && romi_state(ROMI_Q_SOLO) < 0, "SCENE: the pattern %d, solo %d",
+              romi_state(ROMI_Q_PATTERN), romi_state(ROMI_Q_SOLO));
+        CHECK((lv - lv_a) * (lv - lv_b) < 0 && romi_project()->filter > 20 && romi_project()->filter < 64,
+              "SCENE: morph halfway: level %d between %d and %d, filter %d", lv, lv_a, lv_b, romi_project()->filter);
+        CHECK(romi_state(ROMI_Q_MUTE) == 0, "SCENE: SEL muted the track");
+    }
+
     /* MIDI: channel 1 plays the kick */
     romi_init(3);
     romi_midi_note(0, 60, 127);
