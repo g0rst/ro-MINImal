@@ -4671,13 +4671,22 @@ static int sv_len(void) { const char *s = SV_NAME; int n = 0; while (s[n]) n++; 
 static void fill_ell(int cx, int cy, int rx, int ry, uint16_t c)
 {
     int j;
+    if (rx <= 0 || ry <= 0) {           /* (flat: a line, or nothing; the loop below would never end with ry 0) */
+        if (rx > 0 && ry == 0)
+            rect(cx - rx, cy, 2 * rx + 1, 1, c);
+        return;
+    }
+    if (rx > 400)
+        rx = 400;
+    if (ry > 400)
+        ry = 400;
     if (cy + ry < cv_y0 || cy - ry >= cv_y0 + ROMI_STRIP_H)
         return;
     for (j = -ry; j <= ry; j++) {
         int w = 0;
         if (cy + j < cv_y0 || cy + j >= cv_y0 + ROMI_STRIP_H)
             continue;
-        while ((w + 1) * (w + 1) * ry * ry + j * j * rx * rx <= rx * rx * ry * ry)
+        while (w < rx && (int64_t)(w + 1) * (w + 1) * ry * ry + (int64_t)j * j * rx * rx <= (int64_t)rx * rx * ry * ry)
             w++;
         rect(cx - w, cy + j, 2 * w + 1, 1, c);
     }

@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MIT
  * Host tests for the ro:MINImal core: tests/run_tests.sh builds and runs this. It also writes a WAV of the factory
  * groove and the screen as PPM images into the directory given as argv[1]. */
+#define _POSIX_C_SOURCE 200112L   /* (alarm: a hung show fails the test instead of hanging it) */
 #include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -2647,6 +2649,32 @@ int main(int argc, char **argv)
         CHECK(romi_store_set(0, obj, len) == 0 && romi_project()->pp[2].len == 7 && romi_project()->pp[2].swing == 66 &&
               romi_project()->pp[2].transp == 3 && romi_project()->pp[2].dens == 100 && romi_project()->pp[2].fill == 5,
               "PATTERN: kept with the settings");
+    }
+
+    /* every genre's show drawn picture by picture to its end (dubt3ch's first ring had a flat ellipse whose loop never
+     * ended: the FM-1 hung on the drop and its watchdog restarted it) */
+    {
+        int g, k, n;
+        for (g = 0; g < 10; g++) {
+            romi_init(400 + g);
+            frame(0);
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            if (g == romi_project()->style)
+                continue;
+            alarm(30);
+            pick_genre(g);
+            for (n = 0; n < 2000 && romi_state(ROMI_Q_UFO); n++) {
+                static uint16_t px[ROMI_W * ROMI_STRIP_H];
+                int s;
+                frame(0);
+                for (s = 0; s < ROMI_STRIPS; s++)   /* (drawn, as app.c draws what changed) */
+                    if (last_dirty >> s & 1u)
+                        romi_draw(px, s);
+            }
+            alarm(0);
+            CHECK(n < 2000, "genre %d: its show did not end", g);
+        }
+        printf("shows: every genre's drawn to its end\n");
     }
 
     /* a step switched on is heard at once, stopped too (in every genre); switched off, nothing */

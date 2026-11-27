@@ -47,6 +47,12 @@ ihr letztes Bild draußen ist. Ein Test spielt genau diese Schleife nach (Panel 
 vorher etwa 22 von 80 Bildern der FRE3tek-Show, jetzt 39 (jedes zweite, die Show dauert dann 4,6 statt 2,6 s). Offen: CPU-Last an der Grenze, ob der Audio-Pfad aus dem RAM laufen muss (`PLAT_RAM_CODE`), der Klang über
 Lautsprecher und Kopfhörer.
 
+Dritter Gerätetest (27.11., Abend): Beim Laden von dubt3ch war der Tropfen zu hören, dann wurde alles schwarz und
+ro:MINImal startete neu, mit jeder Firmware seit den drei neuen Genres. Ursache: Der erste Ring der dubt3ch-Show
+ist eine Ellipse mit Höhe 0, und die Schleife in `fill_ell` endete dafür nie; der Watchdog hat das Gerät neu
+gestartet. Im Host-Test fiel es nicht auf, weil dort die Show-Bilder nicht gezeichnet wurden. Jetzt fängt `fill_ell`
+flache Ellipsen ab, und ein Test zeichnet die Show jedes Genres Bild für Bild bis zum Ende (mit Zeitlimit).
+
 **Vor dem Flashen lesen:** Custom-Firmware kann einen FM-1 unbrauchbar machen. Der Chip hat nur eine
 Firmware-Bank und keinen Recovery-Taster; neuere Hardware-Revisionen (M-VAVE-Logo unter dem Display) vertragen
 manche Custom-Firmwares nicht. Vorher auf die offizielle V15 gehen, Daten sichern und wissen, wie man
