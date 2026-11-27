@@ -101,10 +101,10 @@ sec("Rein und raus", "In and out",
             L("Neuer Groove in schr4nz. Die Musik startet mit dem Überblenden.", "A new groove in schr4nz. The music starts with the fade."),
             L("<b>GLO</b> 2 Sekunden halten: zurück zu FRE3tek. <b>HOME</b> 2 Sekunden: weiter zu neur0funk (Neurofunk, "
               "eigenes Handbuch). Jeder Druck "
-              "überspringt die Show.",
+              "überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
               "Hold <b>GLO</b> 2 seconds: back to FRE3tek. Hold <b>HOME</b> 2 seconds: on to neur0funk (neurofunk, a "
               "manual of its own). Any touch skips "
-              "the show.")]))
+              "the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
 
 sec("Warnung", "Warning",
     ("ul", [L("Lief bisher nur im Simulator und Emulator, <b>nicht auf einem echten FM-1</b>.", "Has run in the simulator and emulator only, <b>not on a real FM-1</b>."),

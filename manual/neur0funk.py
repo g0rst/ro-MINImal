@@ -107,8 +107,8 @@ sec("Rein und raus", "In and out",
               "rows of the picture slip, lines flash magenta and cyan. Then the name comes letter by letter, split into "
               "colours, and locks, its 0 toxic green."),
             L("Neuer Groove in neur0funk.", "A new groove in neur0funk."),
-            L("<b>GLO</b> 2 Sekunden: zurück zu schr4nz. <b>HOME</b> 2 Sekunden: heim zu ro:MINImal.",
-              "Hold <b>GLO</b> 2 seconds: back to schr4nz. Hold <b>HOME</b> 2 seconds: home to ro:MINImal.")]))
+            L("<b>GLO</b> 2 Sekunden: zurück zu schr4nz. <b>HOME</b> 2 Sekunden: heim zu ro:MINImal. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
+              "Hold <b>GLO</b> 2 seconds: back to schr4nz. Hold <b>HOME</b> 2 seconds: home to ro:MINImal. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.")]))
 
 sec("Warnung", "Warning",
     ("ul", [L("Neu. Lief bisher nur im Simulator.", "New. Has run in the simulator only."),

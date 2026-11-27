@@ -2331,6 +2331,87 @@ int main(int argc, char **argv)
                   romi_project()->pat[k].tr[ROMI_STAB].engine);
     }
 
+    /* fr3i: CLEAR held 2 s in any style: the show, then an empty project beyond the genres; each of tracks 1..4
+     * keeps the genre it came from, the FR3I page (HOME three times) turns it; NEW follows the track's genre; the
+     * genres are kept by the store (version 24); GLO held goes home */
+    {
+        int k, t, i, f, on = 0;
+        double rms;
+        static uint8_t obj[ROMI_OBJ_MAX];
+        uint32_t len;
+        romi_init(150);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        for (k = 0; k < 6; k++) tap_key(3);         /* (two steps of the kick on, then off again: a CLEAR undoes) */
+        tap_button(ROMI_B_HOME); tap_button(ROMI_B_HOME);   /* (to GROOVE: only the pages) */
+        for (k = 0; k < 140; k++) frame(0);
+        turn(ROMI_E_PRESET, 1);                     /* a track 2 first: the sub */
+        /* hold black key 7 (CLEAR, key 15) */
+        held_k |= 1u << 15;
+        for (k = 0; k < 125; k++) frame(0);
+        held_k &= ~(1u << 15);
+        CHECK(romi_state(ROMI_Q_UFO) == 7, "CLEAR held 2 s: show %d", romi_state(ROMI_Q_UFO));
+        for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
+            frame(0);
+            if (f == 45 || f == 75 || f == 100) {
+                snprintf(path, sizeof path, "%s/screen-frei-%03d.ppm", out, f);
+                write_screen(path);
+            }
+        }
+        CHECK(romi_project()->style == 6 && romi_project()->mode == 1, "fr3i: style %d mode %d", romi_project()->style,
+              romi_project()->mode);
+        for (t = 0; t < 4; t++)
+            CHECK(romi_project()->vg[t] == ROMI_START_STYLE, "fr3i: track %d genre %d", t + 1, romi_project()->vg[t]);
+        for (k = 0; k < ROMI_PATTERNS; k++)
+            for (t = 0; t < ROMI_TRACKS; t++)
+                for (i = 0; i < ROMI_STEPS; i++)
+                    on += (romi_project()->pat[k].tr[t].step[i].flags & ROMI_ST_ON) != 0;
+        CHECK(on == 0, "fr3i: %d steps on, not empty", on);
+        tap_button(ROMI_B_PLAY);
+        run(3.0, 0, 0, &rms);                       /* (the old groove's echoes die away) */
+        run(1.0, 0, 0, &rms);
+        CHECK(rms < 1e-4, "fr3i empty: it sounds (%g)", rms);
+        /* the FR3I page: track 2 into schr4nz (the rumble), track 4 into neur0funk (the snare) */
+        frame(0); frame(0); frame(0); frame(0); frame(0); frame(0); frame(0); frame(0); frame(0); frame(0);
+        for (k = 0; k < 3 && romi_state(ROMI_Q_PAGE) != ROMI_PG_FREI; k++) tap_button(ROMI_B_HOME);
+        CHECK(romi_state(ROMI_Q_PAGE) == ROMI_PG_FREI, "fr3i: HOME x3: page %d", romi_state(ROMI_Q_PAGE));
+        snprintf(path, sizeof path, "%s/screen-frei-page.ppm", out);
+        for (k = 0; k < 3; k++) turn(ROMI_E_K2, 1);
+        for (k = 0; k < 5; k++) turn(ROMI_E_K4, 1);
+        turn(ROMI_E_K1, 2);
+        frame(0);
+        write_screen(path);
+        CHECK(romi_project()->vg[1] == 3 && romi_project()->vg[3] == 5 && romi_project()->vg[0] == 2,
+              "fr3i: genres %d %d %d %d", romi_project()->vg[0], romi_project()->vg[1], romi_project()->vg[2],
+              romi_project()->vg[3]);
+        CHECK(romi_project()->pat[2].tr[1].p[0] == romi_project()->pat[0].tr[1].p[0], "fr3i: a genre in one pattern only");
+        /* NEW on each of the four: each by its genre's rules; then it sounds */
+        for (t = 0; t < 4; t++) {
+            tap_key((int)(t == 0 ? 1 : t == 1 ? 3 : t == 2 ? 5 : 8));   /* (black keys 1..4: the track) */
+            tap_key(22);                            /* NEW */
+            for (k = 0; k < 40; k++) frame(0);
+            CHECK(romi_state(ROMI_Q_STEPS_ON) > 0, "fr3i: NEW on track %d: empty", t + 1);
+        }
+        run(4.0, 0, 0, &rms);
+        CHECK(rms > 0.02 && rms < 0.4, "fr3i: KICK FRE3tek, RUMBLE, HAT ro:MINImal, SNARE: rms %g", rms);
+        printf("fr3i: FRE3tek kick, schr4nz rumble, ro:MINImal hat, neur0funk snare: rms %.3g\n", rms);
+        /* kept: the settings object carries the genres */
+        len = romi_store_get(0, obj, sizeof obj);
+        romi_init(151);
+        CHECK(romi_store_set(0, obj, len) == 0 && romi_project()->style == 6 && romi_project()->vg[1] == 3 &&
+              romi_project()->vg[3] == 5, "fr3i: store: style %d genres %d %d", romi_project()->style,
+              romi_project()->vg[1], romi_project()->vg[3]);
+        /* GLO held: home */
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        held_b |= 1u << ROMI_B_GLO;
+        for (k = 0; k < 125; k++) frame(0);
+        held_b &= ~(1u << ROMI_B_GLO);
+        CHECK(romi_state(ROMI_Q_UFO) == 2, "fr3i: GLO held: show %d", romi_state(ROMI_Q_UFO));
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        CHECK(romi_project()->style == 0, "fr3i: GLO held: style %d", romi_project()->style);
+    }
+
     /* MIDI: channel 1 plays the kick */
     romi_init(3);
     romi_midi_note(0, 60, 127);

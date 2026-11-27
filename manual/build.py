@@ -202,9 +202,12 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
       (T("black keys 1 – 6", "schwarze Tasten 1 – 6", "clapele negre 1 – 6"),
        SAME("KICK, SUB, HAT, PERC, STAB, CLICK")),
       (T("black keys 7 – 11", "schwarze Tasten 7 – 11", "clapele negre 7 – 11"),
-       T("clear the track, shift it left, shift it right, the track new (held: the whole groove), undo",
-         "Spur leeren, nach links schieben, nach rechts schieben, Spur neu (gehalten: ganzer Groove), Undo",
-         "golește pista, mut-o la stânga, mut-o la dreapta, pista nouă (ținut: tot groove-ul), undo")))
+       T("clear the track (held 2 s: fr3i, an empty project beyond the genres), shift it left, shift it right, the "
+         "track new (held: the whole groove), undo",
+         "Spur leeren (2 s gehalten: fr3i, ein leeres Projekt jenseits der Genres), nach links schieben, nach rechts "
+         "schieben, Spur neu (gehalten: ganzer Groove), Undo",
+         "golește pista (ținut 2 s: fr3i, un proiect gol dincolo de genuri), mut-o la stânga, mut-o la dreapta, pista "
+         "nouă (ținut: tot groove-ul), undo")))
 
 h("a", 6, T("the screen", "das display", "ecranul"))
 img("groove", T("Six lanes, one per track. The selected track is marked white.",
@@ -388,6 +391,10 @@ table(T(["button", "page", "KNOB1", "KNOB2", "KNOB3", "KNOB4"], ["taste", "seite
                                     "TRACK 5 (pista 5)<br>STAB, CLICK, 8-BIT, NOISE, VOX"),
        T("TRACK 6<br>STAB, CLICK, 8-BIT, NOISE, VOX", "TRACK 6 (Spur 6)<br>STAB, CLICK, 8-BIT, NOISE, VOX",
          "TRACK 6 (pista 6)<br>STAB, CLICK, 8-BIT, NOISE, VOX"), "FILTER<br>LP ← OFF → HP", "BASS"),
+      (T("[[HOME]] ×3 (fr3i)", "[[HOME]] ×3 (fr3i)", "[[HOME]] ×3 (fr3i)"), "FR3I",
+       T("TRACK 1<br>genre", "TRACK 1 (Spur 1)<br>Genre", "TRACK 1 (pista 1)<br>gen"),
+       T("TRACK 2<br>genre", "TRACK 2<br>Genre", "TRACK 2<br>gen"), T("TRACK 3<br>genre", "TRACK 3<br>Genre", "TRACK 3<br>gen"),
+       T("TRACK 4<br>genre", "TRACK 4<br>Genre", "TRACK 4<br>gen")),
       ("[[EDIT]]", "SOUND", T("see “six tracks”", "siehe „sechs spuren“", "vezi „șase piste”"), "", "", ""),
       ("[[EDIT]] ×2", "SOUND 2", "PITCH", T("see above", "siehe oben", "vezi mai sus"), "DRIVE", "CRUSH"),
       ("[[EDIT]] ×3", "FILTER", "CUTOFF<br>30 Hz – 19 kHz", "RESO", "MODE<br>LP, BP, HP", "ENV<br>−100 … +100 %"),
@@ -873,7 +880,42 @@ p(T("A group on a master: white keys 1 to 6 put tracks on the group (marked G, t
     "sau aduce tot grupul, ținută doar cât apeși. O atingere pe [[ENV]] închide mixerul și deschide pagina MIX; "
     "orice altă pagină îl închide și ea."))
 
-h("d", 3, T("keys and midi", "tasten und midi", "clape și midi"))
+h("d", 3, SAME("fr3i"))
+p(T("An empty project beyond the genres: hold black key 7 (CLEAR) for 2 s, in any style. The first press clears the "
+    "track as always (UNDO brings it back if you only meant that). Six lanes in the genres' colours come in from both "
+    "sides, shrink into empty rows of steps, and FR3I slams in, its 3 in violet.",
+    "Ein leeres Projekt jenseits der Genres: die schwarze Taste 7 (Spur leeren) 2 s halten, in jedem Stil. Der erste "
+    "Druck leert wie immer die Spur (UNDO holt sie zurück, wenn nur das gemeint war). Sechs Bahnen in den Farben der "
+    "Genres fahren von beiden Seiten herein, werden zu leeren Step-Reihen, und FR3I knallt herein, die 3 in Violett.",
+    "Un proiect gol dincolo de genuri: ține clapa neagră 7 (CLEAR) 2 s, în orice stil. Prima apăsare golește pista ca "
+    "de obicei (UNDO o readuce dacă doar asta voiai). Șase benzi în culorile genurilor intră din ambele părți, devin "
+    "rânduri goale de pași, și apare FR3I, cu 3-ul violet."))
+p(T("Every track 1 to 4 keeps the genre it came from, with that genre's starting sound and no steps; tracks 5 and 6 "
+    "keep their engine and sound, no steps. Tempo, key and effects stay. Four patterns of their own (HARD), all empty.",
+    "Jede Spur 1 bis 4 behält das Genre, aus dem man kommt, mit dessen Startklang und ohne Steps; Spuren 5 und 6 "
+    "behalten Engine und Klang, ohne Steps. Tempo, Tonart und Effekte bleiben. Vier eigene Patterns (HARD), alle leer.",
+    "Fiecare pistă 1 – 4 își păstrează genul din care vii, cu sunetul lui de pornire și fără pași; pistele 5 și 6 își "
+    "păstrează motorul și sunetul, fără pași. Tempo, tonalitate și efecte rămân. Patru pattern-uri proprii (HARD), "
+    "toate goale."))
+p(T("Press [[HOME]] three times for the page FR3I: [[KNOB1]] to [[KNOB4]] choose the genre of tracks 1 to 4 – ROMI, "
+    "SUOM1, FRE3, SCHR4, P5YD, NEUR0. A track turned gets that genre's voice, names and starting sound in all four "
+    "patterns; its steps, length and links stay. So a schr4nz kick can sit on a neur0funk reese, under suom1saundi's "
+    "hats and FRE3tek's toms. NEW writes a track by its genre's rules; NEW held, a whole groove across the genres. The "
+    "header shows four colour fields: the genres of tracks 1 to 4. [[GLO]] or [[HOME]] held 2 s: home to ro:MINImal.",
+    "[[HOME]] dreimal öffnet die Seite FR3I: [[KNOB1]] bis [[KNOB4]] wählen das Genre der Spuren 1 bis 4 – ROMI, "
+    "SUOM1, FRE3, SCHR4, P5YD, NEUR0. Die gedrehte Spur bekommt Stimme, Namen und Startklang dieses Genres in allen "
+    "vier Patterns; ihre Steps, Länge und Verknüpfungen bleiben. So sitzt eine schr4nz-Kick auf einem neur0funk-Reese, "
+    "unter den Hats von suom1saundi und den Toms von FRE3tek. NEW schreibt eine Spur nach den Regeln ihres Genres; NEW "
+    "gehalten einen ganzen Groove quer durch die Genres. Die Kopfzeile zeigt vier Farbfelder: die Genres der Spuren 1 "
+    "bis 4. [[GLO]] oder [[HOME]] 2 s gehalten: heim zu ro:MINImal.",
+    "Apasă [[HOME]] de trei ori pentru pagina FR3I: [[KNOB1]] – [[KNOB4]] aleg genul pistelor 1 – 4 – ROMI, SUOM1, "
+    "FRE3, SCHR4, P5YD, NEUR0. Pista rotită primește vocea, numele și sunetul de pornire ale genului în toate cele "
+    "patru pattern-uri; pașii, lungimea și legăturile rămân. Așa un kick schr4nz stă pe un reese neur0funk, sub hi-hat-"
+    "urile suom1saundi și tom-urile FRE3tek. NEW scrie o pistă după regulile genului ei; NEW ținut, un groove întreg "
+    "peste genuri. Antetul arată patru câmpuri colorate: genurile pistelor 1 – 4. [[GLO]] sau [[HOME]] ținut 2 s: "
+    "acasă la ro:MINImal."))
+
+h("d", 4, T("keys and midi", "tasten und midi", "clape și midi"))
 ul(T("[[REC]] turns the keys into a keyboard for the selected track. C4 is the track's base note. "
      "[[OCT−]] [[OCT+]] shift two octaves each way.",
      "[[REC]] macht die Tasten zum Keyboard für die gewählte Spur. C4 ist der Grundton der Spur. "
@@ -893,7 +935,7 @@ ul(T("[[REC]] turns the keys into a keyboard for the selected track. C4 is the t
      "Start und Stopp werden empfangen. Mit CLOCK an werden Clock, Start und Stopp über USB gesendet.",
      "Start și stop sunt primite. Cu CLOCK pornit, clock, start și stop sunt trimise prin USB."))
 
-h("d", 4, T("recipes", "rezepte", "rețete"))
+h("d", 5, T("recipes", "rezepte", "rețete"))
 table(T(["for", "do this"], ["für", "so geht es"], ["pentru", "fă așa"]),
       (T("a sub that rolls between the kicks", "einen Sub, der zwischen den Kicks rollt",
          "un sub care se rostogolește între kick-uri"),
@@ -921,7 +963,7 @@ table(T(["for", "do this"], ["für", "so geht es"], ["pentru", "fă așa"]),
          "[[GLO]], CHAIN EVOLVE. DRIFT um 60. Laufen lassen; ab und zu an A drehen.",
          "[[GLO]], CHAIN EVOLVE. DRIFT în jur de 60. Lasă-l să meargă; atinge A din când în când.")))
 
-h("d", 5, T("small print", "kleingedrucktes", "litere mici"))
+h("d", 6, T("small print", "kleingedrucktes", "litere mici"))
 ul(T("Up to 32 locks per pattern; one more and the screen says LOCKS FULL. A step moves at most 7/16 of a step, "
      "the whole track 8/16 more, together half a sixteenth. Notes reach 32 semitones down and 31 up.",
      "Bis zu 32 Locks pro Pattern; ein weiterer und das Display zeigt LOCKS FULL. Ein Step verschiebt sich höchstens um "

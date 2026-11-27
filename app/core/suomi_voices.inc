@@ -156,7 +156,7 @@ static void su_trig(int t, int note, float vel, int acc, int slide, const uint8_
     const romi_track_t *tr = &PAT->tr[t];
     uint8_t s[8];
     int i;
-    if (TEKV && (t < ROMI_PERC || (NEU && t == ROMI_PERC))) {   /* (neur0funk: its snare too) */        /* FRE3tek, schr4nz: memetek's kick, bass and hats (tek_voices.inc) */
+    if (G_TEKV(GS(t)) && (t < ROMI_PERC || (GS(t) == 5 && t == ROMI_PERC))) {   /* (neur0funk: its snare too) */        /* FRE3tek, schr4nz: memetek's kick, bass and hats (tek_voices.inc) */
         tk_trig(t, note, vel, acc, slide, p, q, root, tr->glide);
         return;
     }
@@ -190,8 +190,8 @@ static void su_trig(int t, int note, float vel, int acc, int slide, const uint8_
         break;
     }
     case ROMI_SUB:                      /* (FRE3tek: its ACID, an octave up, accented as HAPPO) */
-        acid_trig(&SU.basso, t, s, note_hz(root + (R.prj.style == 2 ? 12.0f : 0.0f) + (float)note), vel, acc, slide,
-                  R.prj.style != 2);
+        acid_trig(&SU.basso, t, s, note_hz(root + (GS(t) == 2 ? 12.0f : 0.0f) + (float)note), vel, acc, slide,
+                  GS(t) != 2);
         break;
     case ROMI_HAT: {                    /* DECAY TONE METAL OPEN | CHIP SHAKE SPREAD CUT */
         float open = acc ? 1.0f + (float)s[3] * (7.0f / 127.0f) : 1.0f;
@@ -218,7 +218,7 @@ static void su_trig(int t, int note, float vel, int acc, int slide, const uint8_
 /* how loud a voice sounds now, 0..1 (the ENV follower) */
 static float su_env(int t)
 {
-    if (TEKV)
+    if (G_TEKV(GS(t)))
         return tk_env(t);
     switch (t) {
     case ROMI_KICK: return SU.kick.amp * SU.kick.vel;
@@ -228,14 +228,10 @@ static float su_env(int t)
     }
 }
 
-/* the six voices, a sample */
-static inline void su_voices(float *v)
+/* suom1saundi's own four voices, a sample (fr3i: beside memetek's and ro:MINImal's) */
+static inline void su_own(float *v)
 {
     float x;
-    if (TEKV) {
-        tk_voices(v);
-        return;
-    }
     /* POTKU: a sine falling fast from far above, a click, a soft clipper */
     x = 0.0f;
     if (SU.kick.amp > 1e-4f) {
@@ -292,4 +288,13 @@ static inline void su_voices(float *v)
     }
     v[ROMI_HAT] = x;
 
+}
+
+/* the voices of the style, a sample */
+static inline void su_voices(float *v)
+{
+    if (TEKV)
+        tk_voices(v);
+    else
+        su_own(v);
 }

@@ -76,8 +76,8 @@ sec("Rein und raus", "In and out",
               "The picture collapses like an old tube, the music smacks out. A wall of speakers pumps four times, then the name "
               "slams in, its 3 dark red."),
             L("Neuer Groove in FRE3tek. Die Musik startet mit dem Überblenden von vorn.", "A new groove in FRE3tek. The music starts again with the fade."),
-            L("<b>HOME</b> 2 Sekunden halten: heim zu ro:MINImal. Jeder Druck überspringt die Show.",
-              "Hold <b>HOME</b> 2 seconds: home to ro:MINImal. Any touch skips the show."),
+            L("<b>HOME</b> 2 Sekunden halten: heim zu ro:MINImal. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen.",
+              "Hold <b>HOME</b> 2 seconds: home to ro:MINImal. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres."),
             L("<b>GLO</b> 2 Sekunden halten, nur hier in FRE3tek: weiter zu <b>schr4nz</b>, Schranz mit Gasmaske "
               "(eigenes Handbuch). Dort führt GLO halten zurück hierher, HOME halten heim.",
               "Hold <b>GLO</b> 2 seconds, only here in FRE3tek: on to <b>schr4nz</b>, Schranz in a gas mask (a manual "

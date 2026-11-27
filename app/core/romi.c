@@ -155,6 +155,7 @@ static struct {
     uint32_t sel_t;                     /* SEL went down (0: not held) */
     uint8_t sel_used;                   /* track keys were pressed while SEL was held */
     uint32_t new_t;                     /* NEW went down (0: not held, or its hold already acted) */
+    uint32_t clr_t;                     /* CLEAR went down (held 2 s: fr3i) */
     uint8_t cursor;                     /* the TIMING page: the step its first knob moves */
     uint32_t saved_sum[ROMI_NOBJ];      /* each object's sum as last loaded or saved (0: never) */
     volatile uint8_t evolve;            /* the chain came round in EVOLVE: new variations wanted */
@@ -290,6 +291,17 @@ static const float PERC_RATIO[8] = {1.0f, 1.41f, 1.73f, 2.0f, 2.76f, 3.5f, 4.07f
 #define TPERC (TEKV && !NEU)            /* track 4 is ro:MINImal's percussion (FRE3tek, schr4nz; neur0funk: a snare) */
 #define PSY (STYLE == 4)                /* psydub (HOME held 2 s in suom1saundi) */
 #define SUOK (STYLE == 1 || STYLE == 4) /* suom1saundi's voices and variation rules: it and psydub */
+#define FREI (STYLE == 6)               /* fr3i: an empty project beyond the genres, each of tracks 1..4 sounding as a
+                                         * genre of its own choice (the FR3I page: HOME three times) */
+#define GS(t) (FREI ? ((t) < ROMI_STAB ? (int)R.prj.vg[t] : 0) : (int)STYLE)   /* the genre track t sounds as: its
+                                         * voice, its names, its rules (in fr3i tracks 5 and 6 as ro:MINImal's) */
+#define G_TEKV(g) ((g) == 2 || (g) == 3 || (g) == 5)   /* memetek's voices */
+#define G_TPERC(g) ((g) == 2 || (g) == 3)              /* track 4 there: ro:MINImal's percussion */
+#define SUOK_T(t) (GS(t) == 1 || GS(t) == 4)
+/* fr3i: memetek's voices play without memetek's master (its drive, crusher and compressor are the genre's sum); this
+ * brings each genre's to about the level it has there */
+static const float FR_TKG[6][4] = {{0}, {0}, {0.69f, 0.52f, 0.81f, 0.0f}, {0.57f, 0.43f, 0.72f, 0.0f}, {0},
+                                   {0.65f, 0.37f, 0.69f, 0.46f}};   /* (measured: each voice alone, rms at home and here) */
 #ifndef NEU_IN
 #define NEU_IN 0.2f                     /* neur0funk: the sum into the drive (milder), out of the compressor */
 #endif
@@ -395,7 +407,7 @@ static float voice_env(int t)           /* how loud a voice sounds now, 0..1: it
 {
     float e;
 #if ROMI_SUOMI
-    if (STYLE && t < ROMI_STAB && !(TPERC && t == ROMI_PERC)) {
+    if (GS(t) && t < ROMI_STAB && !(G_TPERC(GS(t)) && t == ROMI_PERC)) {
         e = su_env(t);
         return e > 1.0f ? 1.0f : e;
     }
@@ -558,7 +570,7 @@ static void trig(int t, int note, float vel, int acc, const uint8_t *lock)
         return;
     }
 #if ROMI_SUOMI
-    if (STYLE && !(TPERC && t == ROMI_PERC)) {   /* suom1saundi's voices on tracks 1..4 (FRE3tek, schr4nz: track 4
+    if (GS(t) && !(G_TPERC(GS(t)) && t == ROMI_PERC)) {   /* suom1saundi's voices on tracks 1..4 (FRE3tek, schr4nz: track 4
                                                  * is ro:MINImal's percussion, FM toms or metal) */
         su_trig(t, note, vel, acc, R.slide_now, p, q, root);
         return;
@@ -779,8 +791,12 @@ static void pv_roll(void)
         R.pv[t] = 0;
         if (R.prj.work)
             continue;                   /* PROD: as written */
+        for (k = 0; k < ROMI_STEPS && !(PAT->tr[t].step[k].flags & ROMI_ST_ON); k++)
+            ;
+        if (k == ROMI_STEPS)
+            continue;                   /* an empty track stays empty: no ghosts, no fills out of nothing */
         for (k = 0; k < 7; k++)
-            if (xs32(&R.rng) % 100u < PV_P[STYLE > 5 ? 0 : STYLE][t][k])
+            if (xs32(&R.rng) % 100u < PV_P[GS(t)][t][k])
                 R.pv[t] |= (uint8_t)(1u << k);
         R.pv_rot[t] = (uint8_t)(1u + xs32(&R.rng) % 3u);
     }
@@ -1306,7 +1322,7 @@ static inline void master_run(float *l, float *r, float mf, float mq, int mode)
  * screen zooms, the bang: noise and a low square, dying away. A square at a quarter duty, as a sound chip */
 #define JG_S(t) ((uint32_t)((t) * (float)ROMI_SR))
 #define JG_UFO 0.462f                   /* the UFO starts after the collapse: 14 frames */
-#define JG_LONG(m) ((m) == 1u || (m) == 5u || (m) == 7u || (m) == 9u || (m) == 11u)   /* the shows with a sound of their own */
+#define JG_LONG(m) ((m) == 1u || (m) == 5u || (m) == 7u || (m) == 9u || (m) == 11u || (m) == 13u)   /* the shows with a sound of their own */
 /* psydub's bowl: a struck bowl, partials at 1, 2.76, 5.4, 8.9 times 196 Hz, each dying at its own rate; t seconds since the strike */
 static float psy_bowl(float t)
 {
@@ -1329,9 +1345,9 @@ static float jingle(void)
     uint32_t n;
     if (R.jg_want) {                    /* (4: the UFO at power-on, without the tube) */
         R.jg_n = R.jg_want == 3u ? 0u : R.jg_want == 4u || R.jg_want == 6u || R.jg_want == 8u || R.jg_want == 10u ||
-                 R.jg_want == 12u ? JG_S(JG_UFO) + 1u : 1u;
+                 R.jg_want == 12u || R.jg_want == 14u ? JG_S(JG_UFO) + 1u : 1u;
         R.jg_mode = R.jg_want == 4u ? 1u : R.jg_want == 6u ? 5u : R.jg_want == 8u ? 7u : R.jg_want == 10u ? 9u :
-                    R.jg_want == 12u ? 11u : R.jg_want;   /* (11: neur0funk's reese and break, 12 at power-on) */
+                    R.jg_want == 12u ? 11u : R.jg_want == 14u ? 13u : R.jg_want;   /* (13: fr3i, 14 at power-on) */   /* (11: neur0funk's reese and break, 12 at power-on) */
                                         /* (5: FRE3tek's kicks, 6 at power-on; 7: schr4nz's breath and press, 8) */
         R.jg_want = 0;
         R.jg_ph = 0.0f;
@@ -1354,6 +1370,49 @@ static float jingle(void)
             R.jg_n = 0;
         if (n == JG_S(0.30f) - 1u)
             R.jg_ph = 0.0f;
+        return 0.0f;
+    } else if (R.jg_mode == 13u) {     /* fr3i: six blips as the six lanes come in, each its genre's colour of sound
+                                         * (square, pulse, saw, a buzz, a sine, a detuned saw), rising through a minor
+                                         * ninth chord; at the name all six at once, dying away */
+        static const float FN[6] = {261.6f, 311.1f, 392.0f, 466.2f, 587.3f, 698.5f};
+        uint32_t k;
+        float u, e;
+        n -= JG_S(JG_UFO);
+        t = (float)n * (1.0f / (float)ROMI_SR);
+        if (t < 0.80f) {                /* the lanes: a blip each 0.13 s */
+            k = (uint32_t)(t * (1.0f / 0.133f));
+            if (k > 5u)
+                return 0.0f;
+            u = t - (float)k * 0.133f;
+            e = u < 0.004f ? u * 250.0f : fexp2(-u * 30.0f);
+            R.jg_ph += FN[k] * (1.0f / (float)ROMI_SR);
+            R.jg_ph -= (float)(int)R.jg_ph;
+            switch (k) {
+            case 0: o = R.jg_ph < 0.5f ? 1.0f : -1.0f; break;
+            case 1: o = R.jg_ph < 0.2f ? 1.0f : -1.0f; break;
+            case 2: o = 2.0f * R.jg_ph - 1.0f; break;
+            case 3: o = clip1(fsin(R.jg_ph) * 6.0f); break;
+            case 4: o = fsin(R.jg_ph); break;
+            default: o = 2.0f * R.jg_ph - 1.0f + (2.0f * (R.jg_ph * 1.01f - (float)(int)(R.jg_ph * 1.01f)) - 1.0f); o *= 0.5f; break;
+            }
+            return o * e * 0.14f;
+        }
+        if (t < 1.19f)
+            return 0.0f;
+        if (t < 2.4f) {                 /* the name: the chord, all six, dying */
+            u = t - 1.19f;
+            e = (u < 0.003f ? u * 333.0f : 1.0f) * fexp2(-u * 3.2f);
+            o = 0.0f;
+            for (k = 0; k < 6u; k++) {
+                float ph = FN[k] * 0.5f * u;
+                ph -= (float)(int)ph;
+                o += k & 1u ? 2.0f * ph - 1.0f : (ph < 0.5f ? 0.7f : -0.7f);
+            }
+            if (u < 0.05f)
+                o += (float)(int32_t)xs32(&R.jg_rng) * (1.0f / 2147483648.0f) * 2.0f * (1.0f - u * 20.0f);
+            return o * e * 0.05f;
+        }
+        R.jg_n = 0;
         return 0.0f;
     } else if (R.jg_mode == 11u) {     /* neur0funk: a reese rises out of nothing (two saws a few cents apart, the
                                          * filter opening, stuttering at 1/32 as the picture glitches), then at the
@@ -1613,7 +1672,7 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         }
 
 #if ROMI_SUOMI
-        if (STYLE) {
+        if (STYLE && !FREI) {
             su_voices(v);
             if (TPERC)
                 v[ROMI_PERC] = perc_run();
@@ -1681,6 +1740,22 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
 
 
         }
+#if ROMI_SUOMI
+        if (FREI) {                     /* fr3i: each of tracks 1..4 from the voices of its genre, beside ro:MINImal's
+                                         * (those of the other genres stay silent and cost little: they wait for a hit) */
+            float ws[ROMI_TRACKS] = {0}, wt[ROMI_TRACKS] = {0};
+            int g;
+            su_own(ws);
+            tk_voices(wt);
+            for (k = 0; k < ROMI_STAB; k++) {
+                g = GS(k);
+                if (G_TEKV(g) && !(G_TPERC(g) && k == ROMI_PERC))
+                    v[k] = wt[k] * FR_TKG[g][k];   /* (memetek's voices, without memetek's master: brought to its level) */
+                else if (g == 1 || g == 4)
+                    v[k] = ws[k];
+            }
+        }
+#endif
         for (k = 0; k < 2; k++) {       /* tracks 5 and 6: their engines */
             uint8_t en = PAT->tr[ROMI_STAB + k].engine;
             v[ROMI_STAB + k] = en == ROMI_ENG_PIIP ? piip_run((int)k) : en == ROMI_ENG_STAB ? stab_run((int)k)
@@ -2114,15 +2189,15 @@ static void gen_track(int t)
         piip_gen(tr, t);
     else
 #if ROMI_SUOMI
-    if (PSY && g < ROMI_STAB)
-        psy_gen(tr, g, d);              /* psydub's rules for its own four */
-    else if (NEU && g < ROMI_STAB)
+    if (GS(g) == 4 && g < ROMI_STAB)
+        psy_gen(tr, g, d);              /* psydub's rules for its own four (fr3i: a track of that genre) */
+    else if (GS(g) == 5 && g < ROMI_STAB)
         neu_gen(tr, g, d);              /* neur0funk's rules for its own four */
-    else if (SCH && g < ROMI_STAB)
+    else if (GS(g) == 3 && g < ROMI_STAB)
         sch_gen(tr, g, d);              /* schr4nz's rules for its own four */
-    else if (TEK && g < ROMI_STAB)
+    else if (GS(g) == 2 && g < ROMI_STAB)
         tek_gen(tr, g, d);              /* FRE3tek's rules for its own four */
-    else if (STYLE && g < ROMI_STAB)
+    else if (GS(g) && g < ROMI_STAB)
         su_gen(tr, g, d);               /* suom1saundi's rules for its own four */
     else
 #endif
@@ -2434,7 +2509,7 @@ static void vary(romi_pattern_t *d)
     for (i = 0; i < sb->len; i++)                   /* the sub: one hit beside itself, never on a quarter */
         if (sb->step[i].flags & ROMI_ST_ON)
             on[non++] = i;
-    if (SUOK && non) {                             /* SUOMI: the pump stays; a bass note of the last beat answers
+    if (SUOK_T(ROMI_SUB) && non) {                 /* SUOMI: the pump stays; a bass note of the last beat answers
                                                      * an octave up, sliding there */
         for (i = 12; i < 16 && i < sb->len; i++)
             if ((sb->step[i].flags & ROMI_ST_ON) && vrand(2)) {
@@ -2475,8 +2550,8 @@ static void rolls(romi_pattern_t *d)
     if (h->len == 16 && vrand(4) == 0) {            /* the hats roll up to the bar, one C in four, the rolls at a
                                                      * chance (not every time: the "dring dring" wears) */
         for (i = 12; i < 16; i++) {
-            h->step[i].flags = (uint8_t)(ROMI_ST_ON | RATCH[SUOK ? 1 : 0][i - 12] | (i == 15 ? ROMI_ST_ACC : 0u));
-            h->step[i].chance = RATCH[SUOK ? 1 : 0][i - 12] ? 50u : 0u;
+            h->step[i].flags = (uint8_t)(ROMI_ST_ON | RATCH[SUOK_T(ROMI_HAT) ? 1 : 0][i - 12] | (i == 15 ? ROMI_ST_ACC : 0u));
+            h->step[i].chance = RATCH[SUOK_T(ROMI_HAT) ? 1 : 0][i - 12] ? 50u : 0u;
             h->step[i].note = (int8_t)(i - 12);
         }
     } else if (h->len == 16) {                      /* else a last sixteenth before the bar, doubled at a chance */
@@ -2484,7 +2559,7 @@ static void rolls(romi_pattern_t *d)
         h->step[15].flags = (uint8_t)(ROMI_ST_ON | ROMI_ST_ACC | 1u);
         h->step[15].chance = 40;
     }
-    if (SUOK) {
+    if (SUOK_T(ROMI_PERC)) {
         /* suom1saundi, psydub: fewer rolls; the acid line keeps its own phrase */
     } else if (pc->len == 16) {                            /* the percussion with them, rising */
         for (i = 13; i < 16; i++) {
@@ -2658,7 +2733,8 @@ static void engine_sound(romi_track_t *tr, int en)
     tr->glide = d[12];
 }
 
-static void pattern_defaults(romi_pattern_t *p)
+static void pattern_defaults_g(romi_pattern_t *p, int st)   /* as genre st starts (never R.prj.style changed for
+                                                             * it: the audio reads it at any moment) */
 {
     static const uint8_t DEF[ROMI_TRACKS][8] = {
         /* p0   p1   p2   p3  level pan  dly  rev */
@@ -2726,31 +2802,54 @@ static void pattern_defaults(romi_pattern_t *p)
         }
     }
 #if ROMI_SUOMI
-    if (SUOMI)
+    if (st == 1)
         su_defaults(p);
-    else if (TEK)
+    else if (st == 2)
         tek_defaults(p);
-    else if (SCH)
+    else if (st == 3)
         sch_defaults(p);
-    else if (PSY)
+    else if (st == 4)
         psy_defaults(p);
-    else if (NEU)
+    else if (st == 5)
         neu_defaults(p);
 #endif
     /* tracks 5 and 6: ro:MINImal starts with STAB and CLICK, suom1saundi with PIIP and CLICK, FRE3tek with PIIP and
      * NOISE, schr4nz with NOISE (a clap) and PIIP */
-    engine_sound(&p->tr[ROMI_STAB], SCH ? ROMI_ENG_NOISE : STYLE && !PSY && !NEU ? ROMI_ENG_PIIP : ROMI_ENG_STAB);
-    engine_sound(&p->tr[ROMI_CLICK], TEK || NEU ? ROMI_ENG_NOISE : SCH || PSY ? ROMI_ENG_PIIP : ROMI_ENG_CLICK);
+    engine_sound(&p->tr[ROMI_STAB], st == 3 ? ROMI_ENG_NOISE : st && st != 4 && st != 5 ? ROMI_ENG_PIIP : ROMI_ENG_STAB);
+    engine_sound(&p->tr[ROMI_CLICK], st == 2 || st == 5 ? ROMI_ENG_NOISE : st == 3 || st == 4 ? ROMI_ENG_PIIP : ROMI_ENG_CLICK);
 #if ROMI_SUOMI
-    if (TEK)
+    if (st == 2)
         tek_engines(p);                 /* the screech and the sirens */
-    else if (SCH)
+    else if (st == 3)
         sch_engines(p);                 /* the clap and the alarm */
-    else if (PSY)
+    else if (st == 4)
         psy_engines(p);                 /* the dub chord and the ping */
-    else if (NEU)
+    else if (st == 5)
         neu_engines(p);                 /* the stab and the riser */
 #endif
+}
+
+/* the pattern as the style starts it; fr3i: each of tracks 1..4 as its genre starts it, 5 and 6 as ro:MINImal's */
+static void pattern_defaults(romi_pattern_t *p)
+{
+#if ROMI_SUOMI
+    if (FREI) {
+        static romi_pattern_t g;        /* (static: not on a small stack) */
+        int t, k;
+        pattern_defaults_g(p, 0);
+        for (k = 1; k < 6; k++)
+            for (t = 0; t < 4; t++)
+                if (R.prj.vg[t] == k) {
+                    pattern_defaults_g(&g, k);
+                    for (t = 0; t < 4; t++)
+                        if (R.prj.vg[t] == k)
+                            p->tr[t] = g.tr[t];
+                    break;
+                }
+        return;
+    }
+#endif
+    pattern_defaults_g(p, (int)STYLE);
 }
 
 /* --------------------------------------------------------------- project --- */
@@ -2772,7 +2871,9 @@ static void prj_sanitize(romi_project_t *p)
     LIM(p->cur_pat, 0, ROMI_PATTERNS - 1);
     LIM(p->chain, 0, 4);
     LIM(p->mode, 0, 1);
-    LIM(p->style, 0, ROMI_SUOMI ? 5 : 0);
+    LIM(p->style, 0, ROMI_SUOMI ? 6 : 0);
+    for (t = 0; t < 4; t++)
+        LIM(p->vg[t], 0, ROMI_SUOMI ? 5 : 0);
     LIM(p->work, 0, 1);
     LIM(p->air, 0, 127);
     LIM(p->order, 0, 2);
@@ -2910,6 +3011,8 @@ static uint32_t pack(int obj, uint8_t *d)   /* d holds ROMI_OBJ_MAX bytes; retur
         d[n++] = p->bass;
         d[n++] = p->work;
         d[n++] = p->air;
+        for (k = 0; k < 4; k++)
+            d[n++] = p->vg[k];          /* fr3i: the genre of each of tracks 1..4 (24 on) */
     } else {
         const romi_pattern_t *pt = &R.prj.pat[obj - 1];
         uint32_t nl = 0, at;
@@ -2985,13 +3088,13 @@ int romi_store_set(int obj, const void *src, uint32_t len)
     uint32_t ver = len > 3u ? b[3] : 0u, old = ver == 13u, v14 = ver == 14u, v15 = ver == 15u;
     uint32_t want = obj ? 5u + ROMI_TRACKS * (19u + 4u * ROMI_LFOS + 4u + (old ? 0u : 3u) + (old || v14 ? 0u : 5u) + (ver >= 18u ? 4u : 0u) + (ver >= 19u ? 5u : 0u) + (ver >= 23u ? 4u : 0u) +
                                               (old ? 2u : v14 ? 3u : 4u) * ROMI_STEPS) + 1u
-                        : 5u + (ver >= 22u ? 28u : ver >= 21u ? 27u : ver >= 20u ? 26u : ver >= 16u ? 24u : 23u), n = 5, nl, j;   /* (16: the style; 20: the
+                        : 5u + (ver >= 24u ? 32u : ver >= 22u ? 28u : ver >= 21u ? 27u : ver >= 20u ? 26u : ver >= 16u ? 24u : 23u), n = 5, nl, j;   /* (16: the style; 20: the
                                                                            * master's filter and bass) */
     int t, i, k;
     if (obj < 0 || obj >= ROMI_NOBJ || len < want + 4u || len > ROMI_OBJ_MAX)
         return -1;
     if (b[0] != 'R' || b[1] != 'M' || b[2] != (obj ? 'P' : 'S') || (b[3] != ROMI_VERSION && !old && !v14 && !v15 && ver != 16u && ver != 17u && ver != 18u && ver != 19u &&
-         ver != 20u && ver != 21u && ver != 22u) ||
+         ver != 20u && ver != 21u && ver != 22u && ver != 23u) ||
         b[4] != (obj ? obj - 1 : 0))
         return -2;
     if (obj)
@@ -3013,6 +3116,8 @@ int romi_store_set(int obj, const void *src, uint32_t len)
         p->bass = ver >= 20u ? b[n++] : 0u;
         p->work = ver >= 21u ? b[n++] : 0u;     /* (before 21: LIVE) */
         p->air = ver >= 22u ? b[n++] : 40u;     /* (before 22: the default) */
+        for (k = 0; k < 4; k++)
+            p->vg[k] = ver >= 24u ? b[n++] : 0u;   /* (before 24: no fr3i) */
     } else {
         for (t = 0; t < ROMI_TRACKS; t++) {
             romi_track_t *tr = &in.tr[t];
@@ -3271,7 +3376,11 @@ void romi_init(uint32_t seed)
 #define C_MID (PSY ? RGB(128, 104, 82) : RGB(150, 147, 138))
 #define C_DIM (PSY ? RGB(176, 157, 126) : RGB(92, 90, 84))
 #define C_LINE (PSY ? RGB(212, 198, 168) : RGB(44, 43, 40))   /* empty steps, rules */
-#define C_ACC (NEU ? RGB(0, 255, 176) : PSY ? RGB(181, 89, 60) : SCH ? RGB(255, 204, 0) : TEK ? RGB(178, 22, 34) : STYLE ? RGB(170, 255, 60) : RGB(255, 98, 44))
+#define C_ACC (FREI ? RGB(176, 124, 255) : NEU ? RGB(0, 255, 176) : PSY ? RGB(181, 89, 60) : SCH ? RGB(255, 204, 0) : TEK ? RGB(178, 22, 34) : STYLE ? RGB(170, 255, 60) : RGB(255, 98, 44))
+#define FR_VIO RGB(176, 124, 255)
+static const uint16_t FR_GC[6] = {RGB(255, 98, 44), RGB(170, 255, 60), RGB(178, 22, 34), RGB(255, 204, 0),
+                                  RGB(181, 89, 60), RGB(0, 255, 176)};   /* each genre's colour */
+static const char *const FR_GN[6] = {"RO:MINIMAL", "SUOM1SAUNDI", "FRE3TEK", "SCHR4NZ", "P5YDUB", "NEUR0FUNK"};
                                         /* the one colour: orange; suom1saundi's acid green; FRE3tek's dark red;
                                          * schr4nz's warning yellow */
 
@@ -3414,11 +3523,11 @@ static const char *const ENG_NAMES[6][ROMI_NENG] = {{"STAB", "CLICK", "8-BIT", "
 static const char *track_name(int t)    /* tracks 5 and 6 by their engine */
 {
     if (t >= ROMI_STAB)
-        return ENG_NAMES[STYLE][EDT->tr[t].engine % ROMI_NENG];
-    return TRACK_NAMES[STYLE][t];
+        return ENG_NAMES[GS(t)][EDT->tr[t].engine % ROMI_NENG];
+    return TRACK_NAMES[GS(t)][t];
 }
 static const char *const PAGE_NAME[ROMI_NPAGES] = {"GROOVE", "SOUND", "MIX", "FX", "GLOBAL", "EUCLID", "SIDECHAIN", "LINK", "TIMING", "LFO 1", "LFO 2", "SOUND 2",
-                                                    "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO", "FILTER"};
+                                                    "GLOBAL 2", "MOD", "SLICE", "GROOVE 2", "SLICE LFO", "FILTER", "FR3I"};
 static const char *const SOUND_NAMES[6][ROMI_TRACKS][4] = {{
     {"TUNE", "DECAY", "PUNCH", "DRIVE"}, {"DECAY", "FM", "RATIO", "GLIDE"}, {"DECAY", "TONE", "METAL", "OPEN"},
     {"DECAY", "FM", "RATIO", "BEND"}, {"DECAY", "BRIGHT", "CHORD", "DETUNE"}, {"DECAY", "FREQ", "RESO", "SCATTER"},
@@ -3468,20 +3577,20 @@ static const char *sound_name(int t, int i)
 {
     if (t >= ROMI_STAB)
         return ENG_SOUND[EDT->tr[t].engine % ROMI_NENG][0][i & 3];
-    return SOUND_NAMES[STYLE][t][i & 3];
+    return SOUND_NAMES[GS(t)][t][i & 3];
 }
 static const char *sound2_name(int t, int i)
 {
     if (t >= ROMI_STAB)
         return ENG_SOUND[EDT->tr[t].engine % ROMI_NENG][1][i & 3];
-    return SOUND2_NAMES[STYLE][t][i & 3];
+    return SOUND2_NAMES[GS(t)][t][i & 3];
 }
 /* the tracks with SLIDE steps and a GLIDE: ro:MINImal's sub and stab; suom1saundi's bass, acid and melody */
 static int slides(int t)
 {
     if (t >= ROMI_STAB)                 /* tracks 5 and 6: STAB and PIIP slide, a click does not */
         return EDT->tr[t].engine == ROMI_ENG_STAB || EDT->tr[t].engine == ROMI_ENG_PIIP || EDT->tr[t].engine == ROMI_ENG_VOX;
-    return SUOK ? t == ROMI_SUB || t == ROMI_PERC : t == ROMI_SUB;   /* (FRE3tek: its ACID) */
+    return t == ROMI_SUB || (t == ROMI_PERC && SUOK_T(ROMI_PERC));   /* (FRE3tek: its ACID) */
 }
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
@@ -3594,6 +3703,10 @@ static int page_params(param_t p[4])
         P(1, "TRACK 6", &EDT->tr[ROMI_CLICK].engine, 0, ROMI_NENG - 1, F_ENGINE, 0);
         P(2, "FILTER", &R.prj.filter, 0, 127, F_FILT, 1);   /* the master: LP <- off -> HP */
         P(3, "BASS", &R.prj.bass, 0, 127, F_P127, 1);       /* the master's low shelf */
+        break;
+    case ROMI_PG_FREI:                  /* fr3i (HOME three times): the genre of each of tracks 1..4 */
+        for (i = 0; i < 4; i++)
+            P(i, TRACK_NAMES[R.prj.vg[i] % 6u][i], &R.prj.vg[i], 0, 5, F_STYLE, 0);
         break;
     case ROMI_PG_SLFO:                  /* FX a fourth time: SLICE's own LFO */
         if (R.track >= SL_FIRST) {
@@ -3728,9 +3841,9 @@ static void param_text(const param_t *p, char *t)
     case F_MODE: cat(t, v ? "HARD" : "LAZY"); break;
     case F_ORDER: cat(t, v == 1 ? "A-D" : v == 2 ? "RANDOM" : "LOOP"); break;
     case F_RST: cat(t, v && v <= ROMI_TRACKS ? track_name(v - 1) : "FREE"); break;
-    case F_STYLE: cat(t, v == 5 ? "NEUR0" : v == 4 ? "P5YD" : v == 3 ? "SCHR4" : v == 2 ? "FRE3" : v ? "SUOM1" : "ROMI"); break;
+    case F_STYLE: cat(t, v == 6 ? "FR3I" : v == 5 ? "NEUR0" : v == 4 ? "P5YD" : v == 3 ? "SCHR4" : v == 2 ? "FRE3" : v ? "SUOM1" : "ROMI"); break;
     case F_WORK: cat(t, v ? "PROD" : "LIVE"); break;
-    case F_ENGINE: cat(t, ENG_NAMES[STYLE][v % ROMI_NENG]); break;
+    case F_ENGINE: cat(t, ENG_NAMES[FREI ? 0 : STYLE][v % ROMI_NENG]); break;
     case F_SLTGT: cat(t, v == 1 ? "RANDOM" : v == 2 ? "MIX" : "RATE"); break;
     case F_SLMODE: {
         static const char *const M[4] = {"OFF", "GATE", "STUTTER", "GRAIN"};
@@ -3834,8 +3947,8 @@ static int glyph(int ch)
  * than the edges) and settles; grey, and on every step the next letter orange, one at a time. Behind it, dimmed,
  * the sequencer's dots light with what plays. The name drifts and bounces off the edges. Drawn in the main loop, 30 frames a
  * second; nothing of the audio path. */
-#define SV_NAME (NEU ? "NEUR0FUNK" : PSY ? "P5YDUB" : SCH ? "SCHR4NZ" : TEK ? "FRE3TEK" : STYLE ? "SUOM1SAUNDI" : "ro:MINImal")
-#define SV_PX (NEU ? 2.6f : TEKV || PSY ? 3.2f : STYLE ? 2.2f : 2.6f)   /* a font pixel, at rest (the longer name smaller) */
+#define SV_NAME (FREI ? "FR3I" : NEU ? "NEUR0FUNK" : PSY ? "P5YDUB" : SCH ? "SCHR4NZ" : TEK ? "FRE3TEK" : STYLE ? "SUOM1SAUNDI" : "ro:MINImal")
+#define SV_PX (FREI ? 4.0f : NEU ? 2.6f : TEKV || PSY ? 3.2f : STYLE ? 2.2f : 2.6f)   /* a font pixel, at rest (the longer name smaller) */
 static int sv_len(void) { const char *s = SV_NAME; int n = 0; while (s[n]) n++; return n; }
 #define SV_PUMP 0.22f                   /* how much a kick swells all of it */
 #define SV_SWELL 0.14f                  /* and the middle more: the ball */
@@ -3903,6 +4016,9 @@ static void draw_mascot(int cx, int cy, float env)
         fill_ell(cx, cy + MS(11), MS(26), MS(5), C_DIM);
         for (j = -1; j <= 1; j++)
             fill_disc(cx + j * MS(22), cy + MS(4), MS(3), hit ? C_ACC : C_LINE);
+    } else if (FREI) {                  /* fr3i: six bars, one a genre in its colour, the playing one lit */
+        for (j = 0; j < 6; j++)
+            rect(cx - MS(40), cy - MS(33) + j * MS(12), MS(80), MS(8), hit && (int)(R.gstep_ui % 6u) == j ? FR_GC[j] : C_DIM);
     } else {                            /* ro:MINImal: a speaker cone alone, a ring and a dot */
         fill_disc(cx, cy, MS(34), C_MID);
         fill_disc(cx, cy, MS(26), C_LINE);
@@ -3914,7 +4030,7 @@ static void draw_mascot(int cx, int cy, float env)
 static void draw_saver(void)
 {
     const char *name = SV_NAME;
-    int k, n, letters = NEU ? 9 : PSY ? 6 : TEKV ? 7 : STYLE ? 11 : 9, lit = R.playing ? (int)(R.gstep_ui % (uint32_t)letters) : -1;   /* the step's
+    int k, n, letters = FREI ? 4 : NEU ? 9 : PSY ? 6 : TEKV ? 7 : STYLE ? 11 : 9, lit = R.playing ? (int)(R.gstep_ui % (uint32_t)letters) : -1;   /* the step's
                                                                                  * letter (not the colon) */
     float hw = (float)(6 * sv_len() - 1) * 0.5f;   /* half the name's width, in font pixels */
     float cx = (float)R.sv_x * (1.0f / 16.0f), cy = (float)R.sv_y * (1.0f / 16.0f), env = (float)R.sv_env * (1.0f / 255.0f);
@@ -4005,10 +4121,12 @@ static void saver_frame(void)
 #define SCH_FRAMES 70
 #define PSY_FRAMES 86
 #define NEU_FRAMES 72
-#define FADE_OF(u) ((u) == 3u ? 4u : (u) == 4u ? 5u : (u) == 5u ? 6u : (u) == 6u ? 7u : (u))   /* the show's name faded into the pages */
-#define JG_OF(u) ((u) == 3u ? 5u : (u) == 4u ? 7u : (u) == 5u ? 9u : (u) == 6u ? 11u : (u))   /* the show's sound */
+#define FR_FRAMES 66
+#define FADE_OF(u) ((u) == 3u ? 4u : (u) == 4u ? 5u : (u) == 5u ? 6u : (u) == 6u ? 7u : (u) == 7u ? 8u : (u))   /* the show's name faded into the pages */
+#define JG_OF(u) ((u) == 3u ? 5u : (u) == 4u ? 7u : (u) == 5u ? 9u : (u) == 6u ? 11u : (u) == 7u ? 13u : (u))   /* the show's sound */
 #define CHANGE_MS(m) ((uint32_t)(CRT_FRAMES + ((m) == 1u ? UFO_FRAMES : (m) == 3u ? TEK_FRAMES : (m) == 4u ? SCH_FRAMES \
-                                                 : (m) == 5u ? PSY_FRAMES : (m) == 6u ? NEU_FRAMES : FLY_FRAMES)) * 33u)
+                                                 : (m) == 5u ? PSY_FRAMES : (m) == 6u ? NEU_FRAMES : (m) == 7u ? FR_FRAMES \
+                                                 : FLY_FRAMES)) * 33u)
 #define GREY(v) RGB(v, v, v)
 static float uf_fx, uf_fy, uf_z;        /* the focus, in world pixels; a world pixel, in screen pixels */
 static void wpx(float x, float y, float w, float h, uint16_t c)
@@ -4373,6 +4491,39 @@ static void draw_neu_name(int sc, int y, int e)   /* e: frames since the name ca
         text(x, y + j / 2, one, i == 4 ? NEU_GRN : RGB(230, 236, 232), sc);
     }
 }
+/* fr3i: six lanes, one a genre in its colour, come in from both sides, shrink into the empty grid; the name */
+static void draw_frei_name(int sc, int y)
+{
+    int w = 4 * 6 * sc - sc, x = 120 - w / 2;
+    x = text(x, y, "FR", C_FG, sc);
+    x = text(x, y, "3", FR_VIO, sc);
+    text(x, y, "I", C_FG, sc);
+}
+static void draw_frei(int f)
+{
+    int i, k;
+    rect(0, cv_y0, ROMI_W, ROMI_STRIP_H, 0x0000u);   /* black (C_BG may still be the style before) */
+    for (i = 0; i < 6; i++) {
+        int y = 36 + i * 30, h = f < 24 ? 18 : f < 34 ? 18 - (f - 24) * 16 / 10 : 2, off = f < 24 ? (24 - f) * 11 - i * 6 : 0;
+        int x = i & 1 ? (off > 0 ? off : 0) : (off > 0 ? -off : 0);
+        if (off >= 240)
+            continue;
+        rect(x < 0 ? 0 : x, y + (18 - h) / 2, ROMI_W - (x < 0 ? -x : x), h, FR_GC[i]);
+        if (f < 24)
+            text((i & 1 ? x : 0) + 8 + (x < 0 ? 0 : 0), y + 5, FR_GN[i], 0x0000u, 1);
+        if (f >= 28)                    /* the empty steps along each lane */
+            for (k = 0; k < 16; k++)
+                rect(10 + k * 14, y + 4, 9, 9, f >= 34 ? RGB(44, 43, 40) : FR_GC[i]);
+    }
+    if (f >= 36) {                      /* the name */
+        int e = f - 36, sc = e < 5 ? 10 - e : 5;
+        rect(0, 120 - 7 * sc / 2 - 8, ROMI_W, 7 * sc + 16, 0x0000u);
+        draw_frei_name(sc, 120 - 7 * sc / 2);
+        if (e >= 10)
+            text(120 - text_w("OHNE GRENZEN", 1) / 2, 160, "OHNE GRENZEN", FR_VIO, 1);
+    }
+}
+
 static void draw_neu(int f)
 {
     int x, y, py = 0, k;
@@ -4515,7 +4666,7 @@ static int text_dia(int x, int y, const char *s, uint16_t c, int sc)
 static void draw_night(uint16_t *px, int strip)
 {
     int f = (int)((R.now - R.night_t) / 33u), lv;
-    const char *w = NEU ? "GOEDENACHT" : PSY ? "SHANTI" : SCH ? "GUTE NACHT" : TEK ? "DOBROU NOC" : STYLE ? "HYV\1\1 Y\2T\1" : "NOAPTE BUN\3";
+    const char *w = FREI ? "BONNE NUIT" : NEU ? "GOEDENACHT" : PSY ? "SHANTI" : SCH ? "GUTE NACHT" : TEK ? "DOBROU NOC" : STYLE ? "HYV\1\1 Y\2T\1" : "NOAPTE BUN\3";
     if (R.night == 1u && f < CRT_FRAMES) {
         draw_crt(px, strip, f);
         return;
@@ -4574,6 +4725,9 @@ void romi_draw(uint16_t *px, int strip)
         } else if (R.fade == 7u) {
             rect(0, 120 - 14 - 8, ROMI_W, 28 + 16, C_BG);
             draw_neu_name(3, 120 - 10, 99);
+        } else if (R.fade == 8u) {
+            rect(0, 120 - 14 - 8, ROMI_W, 28 + 16, C_BG);
+            draw_frei_name(5, 120 - 17);
         }
         cv_alpha = 256u;
         return;
@@ -4600,6 +4754,8 @@ void romi_draw(uint16_t *px, int strip)
         draw_psy(f - CRT_FRAMES);
     else if (R.ufo == 6u)
         draw_neu(f - CRT_FRAMES);
+    else if (R.ufo == 7u)
+        draw_frei(f - CRT_FRAMES);
     else
         draw_flyin(f - CRT_FRAMES);
 }
@@ -4664,7 +4820,14 @@ static void draw_main(uint16_t *px, int strip)
     }
 
     /* header: the name, the pattern, the tempo, the transport */
-    if (NEU) {                          /* neur0funk, the 0 in its toxic green */
+    if (FREI) {                         /* fr3i, the 3 in violet; then the genres of tracks 1..4, each its colour */
+        int g;
+        i = text(4, 5, "FR", C_FG, 2);
+        i = text(i, 5, "3", C_ACC, 2);
+        i = text(i, 5, "I", C_FG, 2);
+        for (g = 0; g < 4; g++)
+            rect(i + 8 + g * 12, 7, 9, 10, FR_GC[R.prj.vg[g] % 6u]);
+    } else if (NEU) {                          /* neur0funk, the 0 in its toxic green */
         i = text(4, 5, "NEUR", C_FG, 2);
         i = text(i, 5, "0", C_ACC, 2);
         text(i, 5, "FUNK", C_FG, 2);
@@ -4937,6 +5100,8 @@ static void set_style(void)
 {
     int k;
     romi_pattern_t *e = EDT;
+    if (R.page == ROMI_PG_FREI)
+        R.page = ROMI_PG_HOME;          /* (fr3i's own page: gone with it) */
     prj_style_defaults();
     pattern_defaults(e);
     gen_all();
@@ -4951,6 +5116,88 @@ static void set_style(void)
     R.undo_ok = 0;
     R.unsaved = 1;
     R.dirty |= STRIP_ALL;
+}
+
+/* CLEAR held 2 s: fr3i, an empty project beyond the genres. Each of tracks 1..4 keeps the genre it had (from fr3i:
+ * as it was), its sound as that genre starts it, no steps; tracks 5 and 6 keep their engine and sound, no steps. Tempo,
+ * key, the effects stay. HARD: four patterns of their own, all empty (LAZY would make B..D roll out of nothing) */
+static void frei_start(void)
+{
+    static romi_track_t keep[2];        /* (static: not on a small stack) */
+    romi_pattern_t *e;
+    int t, k, i;
+    if (!FREI)
+        for (t = 0; t < 4; t++)
+            R.prj.vg[t] = R.prj.style;  /* (before the style: the audio reads both at any moment) */
+    R.prj.mode = 1;
+    R.prj.chain = 0;
+    R.prj.order = 0;
+    R.prj.cur_pat = 0;
+    R.pending_pat = 0xFFu;
+    e = EDT;
+    keep[0] = e->tr[ROMI_STAB];
+    keep[1] = e->tr[ROMI_CLICK];
+    R.prj.style = 6;
+    pattern_defaults(e);
+    for (k = 0; k < 2; k++) {
+        romi_track_t *tr = &e->tr[ROMI_STAB + k];
+        *tr = keep[k];
+        for (i = 0; i < ROMI_STEPS; i++) {
+            tr->step[i].flags = 0;
+            tr->step[i].note = 0;
+            step_plain(&tr->step[i]);
+        }
+        tr->slide = 0;
+        tr->len = 16;
+    }
+    for (t = 0; t < ROMI_TRACKS; t++)
+        e->tr[t].mute = 0;
+    for (k = 0; k < ROMI_PATTERNS; k++)
+        if (&R.prj.pat[k] != e)
+            R.prj.pat[k] = *e;
+    R.track = 0;
+    R.aside_ok = 0;
+    R.undo_ok = 0;
+    R.unsaved = 1;
+    romi_message("FR3I", "LEER");
+    R.dirty |= STRIP_ALL;
+}
+
+/* the FR3I page: track t's genre turned. Its sound as that genre starts it, in all four patterns; its steps, length,
+ * links and timing stay */
+static void frei_genre(int t)
+{
+    static romi_pattern_t d;            /* (static: not on a small stack) */
+    int k, i;
+    pattern_defaults(&d);               /* (the genres as they are now: t's new one) */
+    for (k = 0; k < ROMI_PATTERNS; k++) {
+        romi_track_t *tr = &R.prj.pat[k].tr[t], *s = &d.tr[t];
+        for (i = 0; i < 4; i++) {
+            tr->p[i] = s->p[i];
+            tr->q[i] = s->q[i];
+        }
+        tr->level = s->level;
+        tr->pan = s->pan;
+        tr->dly = s->dly;
+        tr->rev = s->rev;
+        tr->sc = s->sc;
+        tr->glide = s->glide;
+        tr->follow = s->follow;
+        for (i = 0; i < ROMI_LFOS; i++)
+            tr->lfo[i] = s->lfo[i];
+        tr->slfo = s->slfo;
+        tr->sl_mode = s->sl_mode;
+        tr->sl_rate = s->sl_rate;
+        tr->sl_rand = s->sl_rand;
+        tr->sl_mix = s->sl_mix;
+        tr->fcut = s->fcut;
+        tr->fres = s->fres;
+        tr->fmode = s->fmode;
+        tr->fenv = s->fenv;
+    }
+    R.undo_ok = 0;
+    romi_message(FR_GN[R.prj.vg[t]], track_name(t));
+    changed();
 }
 
 /* LFO held: the track's sound back to where it starts - SOUND, SOUND 2, the mix and sidechain, glide, both LFOs,
@@ -5209,12 +5456,12 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
     if (R.boot) {                       /* power-on: the style's own show, without the tube's collapse */
         R.boot = 0;
         if (ROMI_SUOMI || !STYLE) {
-            R.ufo = SUOMI ? 1u : TEK ? 3u : SCH ? 4u : PSY ? 5u : NEU ? 6u : 2u;
+            R.ufo = FREI ? 7u : SUOMI ? 1u : TEK ? 3u : SCH ? 4u : PSY ? 5u : NEU ? 6u : 2u;
             R.intro = 1;
             R.ufo_t = now_ms - (uint32_t)CRT_FRAMES * 33u;
             R.ufo_ms = now_ms;
             R.ufo_f = CRT_FRAMES;
-            R.jg_want = SUOMI ? 4u : TEK ? 6u : SCH ? 8u : PSY ? 10u : NEU ? 12u : 0u;
+            R.jg_want = FREI ? 14u : SUOMI ? 4u : TEK ? 6u : SCH ? 8u : PSY ? 10u : NEU ? 12u : 0u;
             R.dirty |= STRIP_ALL;
         }
     }
@@ -5226,8 +5473,8 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         if (ROMI_SUOMI) {               /* the other style, with its show: ro:MINImal and suom1saundi one to the other,
                                          * FRE3tek and schr4nz one to the other (schr4nz only from FRE3tek, suom1saundi
                                          * only from ro:MINImal) */
-            R.ufo = NEU ? 4u : SCH ? 3u : TEK ? 4u : SUOMI || PSY ? 2u : 1u;
-            R.show_to = NEU ? 3u : SCH ? 2u : TEK ? 3u : SUOMI || PSY ? 0u : 1u;   /* (neur0funk: back to schr4nz) */   /* (psydub: GLO held goes home too) */
+            R.ufo = FREI ? 2u : NEU ? 4u : SCH ? 3u : TEK ? 4u : SUOMI || PSY ? 2u : 1u;
+            R.show_to = FREI ? 0u : NEU ? 3u : SCH ? 2u : TEK ? 3u : SUOMI || PSY ? 0u : 1u;   /* (fr3i: home) */   /* (neur0funk: back to schr4nz) */   /* (psydub: GLO held goes home too) */
             R.ufo_t = R.ufo_ms = now_ms;
             R.ufo_f = 0;
             R.jg_want = JG_OF(R.ufo);
@@ -5241,7 +5488,10 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         R.home_t = 0;
         R.home_held = 1;
         if (ROMI_SUOMI) {
-            if (SCH) {                  /* schr4nz: on into neur0funk */
+            if (FREI) {                 /* fr3i: home to ro:MINImal */
+                R.show_to = 0;
+                R.ufo = 2;
+            } else if (SCH) {           /* schr4nz: on into neur0funk */
                 R.show_to = 5;
                 R.ufo = 6;
             } else if (TEKV) {          /* FRE3tek or neur0funk: home to ro:MINImal */
@@ -5309,8 +5559,12 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
                 R.want_play = 1;
             R.fade_t = R.fade_ms = now_ms;
             R.ufo = 0;
-            R.prj.style = R.show_to;
-            set_style();
+            if (R.show_to == 6u)
+                frei_start();           /* fr3i: an empty project, the genre it came from on each track */
+            else {
+                R.prj.style = R.show_to;
+                set_style();
+            }
             R.dirty = STRIP_ALL;
         } else {
             show_tick(now_ms);
@@ -5354,7 +5608,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
                                                   ROMI_B_SEQ, ROMI_B_FX, ROMI_B_SEQ, ROMI_B_SEQ, ROMI_B_LFO,
                                                   ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, ROMI_B_LFO, ROMI_B_FX,
-                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT};
+                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT, ROMI_B_HOME};
         uint8_t was = R.page;
         uint32_t pgp = (pressed & ~(1u << ROMI_B_FX | 1u << ROMI_B_GLO | 1u << ROMI_B_HOME | 1u << ROMI_B_ENV)) |
                        (fx_tap ? 1u << ROMI_B_FX : 0u) | (glo_tap ? 1u << ROMI_B_GLO : 0u) |
@@ -5383,6 +5637,8 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.page = ROMI_PG_FILTER;    /* a third time: the track's FILTER */
         if ((pgp & 1u << ROMI_B_HOME) && was == ROMI_PG_HOME)
             R.page = ROMI_PG_ENGINE;    /* HOME again: GROOVE 2, the engines of tracks 5 and 6 */
+        if ((pgp & 1u << ROMI_B_HOME) && was == ROMI_PG_ENGINE && FREI)
+            R.page = ROMI_PG_FREI;      /* fr3i, a third time: the genres of tracks 1..4 */
         if ((pgp & 1u << ROMI_B_GLO) && was == ROMI_PG_GLOBAL)
             R.page = ROMI_PG_GLOBAL2;   /* GLO again: GLOBAL 2 */
         if (lfo_tap) {                  /* LFO tapped: the first LFO's page; again: the second's; then MOD */
@@ -5577,6 +5833,19 @@ mixer_pre:
         }
         R.arp_t = 0;
     }
+    if (R.clr_t && (R.keys_mode || !(keys >> 15 & 1u)))   /* CLEAR let go (black key 7: key 15) */
+        R.clr_t = 0;
+    if (ROMI_SUOMI && R.clr_t && now_ms - R.clr_t >= 2000u) {   /* CLEAR held 2 s, in any style: fr3i, an empty project
+                                                                 * beyond the genres, with its show */
+        R.clr_t = 0;
+        R.ufo = 7;
+        R.show_to = 6;
+        R.ufo_t = R.ufo_ms = now_ms;
+        R.ufo_f = 0;
+        R.jg_want = JG_OF(R.ufo);
+        R.mus_on = 0;
+        R.dirty |= STRIP_ALL;
+    }
     if (R.new_t && (R.keys_mode || !(keys >> 22 & 1u)))   /* NEW let go (black key 10: key 22) */
         R.new_t = 0;
     if (R.new_t && now_ms - R.new_t >= 450u) {        /* NEW held: the whole groove (UNDO: back to before the press) */
@@ -5653,7 +5922,9 @@ mixer_pre:
         }
     } else {
         param_t pp[4];
-        uint8_t mode_was = R.prj.mode, style_was = R.prj.style;
+        uint8_t mode_was = R.prj.mode, style_was = R.prj.style, vg_was[4];
+        for (i = 0; i < 4; i++)
+            vg_was[i] = R.prj.vg[i];
         uint8_t eng_was[2] = {EDT->tr[ROMI_STAB].engine, EDT->tr[ROMI_CLICK].engine};
         int clap_was = R.track >= ROMI_STAB && tr->engine == ROMI_ENG_NOISE && tr->p[0] * 9 / 128 == 0;
         page_params(pp);
@@ -5700,6 +5971,9 @@ mixer_pre:
             set_mode(R.prj.mode);
         if (R.prj.style != style_was)
             set_style();
+        for (i = 0; i < 4; i++)
+            if (R.prj.vg[i] != vg_was[i])
+                frei_genre((int)i);     /* fr3i: a track into another genre */
         for (i = 0; i < 2; i++)
             if (EDT->tr[ROMI_STAB + i].engine != eng_was[i])
                 set_engine(ROMI_STAB + i, eng_was[i]);
@@ -5774,6 +6048,7 @@ mixer_pre:
                     step_plain(&tr->step[k]);
                 }
                 romi_message("CLEAR", track_name(R.track));
+                R.clr_t = now_ms ? now_ms : 1u;   /* held 2 s: fr3i */
                 changed();
             } else if (i == 7 || i == 8) {
                 keep_undo();
@@ -5886,7 +6161,7 @@ void romi_lights(uint32_t *buttons, uint32_t *keys, uint32_t *dim_buttons, uint3
     static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
                                                   ROMI_B_SEQ, ROMI_B_FX, ROMI_B_SEQ, ROMI_B_SEQ, ROMI_B_LFO,
                                                   ROMI_B_LFO, ROMI_B_EDIT, ROMI_B_GLO, ROMI_B_LFO, ROMI_B_FX,
-                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT};
+                                                  ROMI_B_HOME, ROMI_B_FX, ROMI_B_EDIT, ROMI_B_HOME};
     const romi_track_t *tr = &PAT->tr[R.track];
     uint32_t b = 1u << PAGE_BTN[R.page], k = 0, dk = 0;
     int i;

@@ -94,7 +94,8 @@ HOME 2 s weiter zu neur0funk. Hintergrund Stahlgrau, Akzent Warngelb, Gute Nacht
 Wege zwischen den Stilen: ro:MINImal ⇄ suom1saundi (GLO), ro:MINImal → FRE3tek (HOME), FRE3tek ⇄ schr4nz (GLO),
 schr4nz → neur0funk (HOME), neur0funk → schr4nz (GLO), FRE3tek und neur0funk → ro:MINImal (HOME), suom1saundi ⇄ p5ydub
 (HOME), p5ydub → ro:MINImal (GLO). suom1saundi lädt nur aus ro:MINImal und p5ydub, schr4nz nur aus FRE3tek und
-neur0funk, p5ydub nur aus suom1saundi, neur0funk nur aus schr4nz.
+neur0funk, p5ydub nur aus suom1saundi, neur0funk nur aus schr4nz. **fr3i** aus jedem Stil: Spur leeren (schwarze Taste 7)
+2 s halten; zurück nach ro:MINImal mit GLO oder HOME 2 s.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -160,6 +161,44 @@ Summe: memeteks Master mit milderem Drive und ohne Crusher (der Dreck steckt im 
 Simulator (schlimmster Fall) 2 386 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 3 072: die teuerste Kombination
 der Firmware. Handbuch im Labor-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/neur0funk.html
 (`manual/neur0funk.py`).
+
+## Siebter Stil: fr3i, ein leeres Projekt jenseits der Genres (Spur leeren 2 s halten)
+
+**fr3i** ist ein leeres Projekt, in dem jede der Spuren 1 bis 4 aus einem anderen Genre klingen darf: eine
+schr4nz-Kick, darunter der Reese aus neur0funk, die HATTU aus suom1saundi, die Toms aus FRE3tek. Man kommt **aus jedem
+Stil** hin: **Spur leeren (schwarze Taste 7) 2 s halten** (der erste Druck leert wie immer die Spur, UNDO holt sie
+zurück, falls es nicht fr3i werden sollte). Show: Röhre zieht sich zusammen, sechs Bahnen in den Farben der Genres
+(Orange, Limette, Dunkelrot, Gelb, Terrakotta, Giftgrün) fahren abwechselnd von links und rechts herein, werden schmal
+und zu leeren Step-Reihen, dann knallt **FR3I** herein, die 3 in Violett, darunter „OHNE GRENZEN“. Jingle: sechs Blips,
+jeder in der Klangfarbe seines Genres (Rechteck, Puls, Säge, Summen, Sinus, verstimmte Säge), dann alle sechs als
+Akkord.
+
+Was bleibt und was neu ist: Jede Spur 1 bis 4 behält das Genre, aus dem man kommt (aus schr4nz: KICK, RUMBLE, HAT,
+METAL), mit dem Startklang des Genres und **ohne Steps**. Spuren 5 und 6 behalten Engine und Klang, ohne Steps. Tempo,
+Tonart, Skala und Effekte bleiben. Modus HARD (vier eigene Patterns, alle leer; LAZY würde B bis D aus dem Nichts
+rollen lassen), CHAIN aus. Die Spielvariationen lassen leere Spuren in allen Stilen leer (keine Geister, keine Fills
+aus dem Nichts).
+
+**Seite FR3I** (in fr3i HOME dreimal): K1 bis K4 das Genre der Spuren 1 bis 4 (ROMI, SUOM1, FRE3, SCHR4, P5YD, NEUR0).
+Gedreht bekommt die Spur die Stimme, die Namen (Spur und SOUND-Regler) und den Startklang dieses Genres in allen vier
+Patterns; ihre Steps, Länge, Verknüpfungen und Timing bleiben. NEW macht die Spur nach den Regeln ihres Genres, NEW
+gehalten einen ganzen Groove quer durch die Genres. LFO gehalten setzt den Klang auf den Start ihres Genres zurück.
+Die Kopfzeile zeigt neben FR3I vier Farbfelder: die Genres der Spuren 1 bis 4.
+
+| Spur | Stimmen zur Wahl (Genre) |
+|---|---|
+| 1 | KICK (ro:MINImal), POTKU (suom1saundi, p5ydub), TEK-KICK (FRE3tek, schr4nz, neur0funk) |
+| 2 | SUB (ro:MINImal), BASSO (suom1saundi), ACID (FRE3tek), RUMBLE (schr4nz), DUB (p5ydub), REESE (neur0funk) |
+| 3 | HAT (ro:MINImal), HATTU (suom1saundi, p5ydub), 808-Hats von memetek (FRE3tek, schr4nz, neur0funk) |
+| 4 | PERC (ro:MINImal, als TRIBE/METAL in FRE3tek und schr4nz), HAPPO (suom1saundi), BUBBLE (p5ydub), SNARE (neur0funk) |
+
+Klang: die Summe durch den Master von ro:MINImal; memeteks Stimmen bekommen ohne memeteks Master je Stimme einen
+gemessenen Pegel, damit jede allein so laut ist wie in ihrem Genre (Kick, Bass, Hats und Snare: RMS gleich auf 1 %).
+Ohne memeteks Kompressor ist ein voller memetek-Groove in fr3i etwa 25 % lauter, die Summe begrenzt weich. Last im
+Simulator (schlimmster Fall, alle sechs Stimmensätze bereit, nur die gespielten klingen) 2 388 bis 2 588 Instruktionen
+pro Sample je nach Genres, mit GRAIN auf zwei Spuren bis 3 223: so viel wie neur0funk. Akzent Violett, Gute Nacht
+„BONNE NUIT“, das Maskottchen im Bildschirmschoner sechs Balken in den Farben der Genres. Speicherstand Version 24
+(die Genres der Spuren im Einstellungsobjekt; ältere laden ohne fr3i).
 
 ## Zwei Stile, zwei Firmwares: ro:MINImal und suom1saundi
 
@@ -319,13 +358,14 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | auf Seite EDIT: weiße Taste halten + K1 bis K4 | Parameter-Lock: der Klangwert gilt nur für diesen Step |
 | weiße Taste halten + SEL | Locks und Verschiebung dieses Steps löschen |
 | schwarze Tasten 1 bis 6 | Spur wählen: KICK, SUB, HAT, PERC, STAB, CLICK |
-| schwarze Tasten 7 bis 11 | Spur leeren, nach links, nach rechts, Spur neu (gehalten: ganzer Groove neu), Undo |
+| schwarze Tasten 7 bis 11 | Spur leeren (2 s gehalten: **fr3i**, ein leeres Projekt jenseits der Genres, aus jedem Stil), nach links, nach rechts, Spur neu (gehalten: ganzer Groove neu), Undo |
 | SELECT, OCT−, OCT+ | Spur wählen |
 | ALGO | Looplänge der Spur |
 | PRESET | Pattern A bis D (wechselt zum nächsten Takt) |
 | HOME | Seite GROOVE: Tempo (70 bis 200), Swing, Drift, Duck |
 | SEL halten + weiße Taste 1 bis 4 | BEAT REPEAT der Summe: Viertel, Achtel, Sechzehntel, Zweiunddreißigstel, ab dem Moment, bis zum Loslassen |
 | HOME ein zweites Mal | Seite GROOVE 2: K1 Engine von Spur 5, K2 Engine von Spur 6 (beide Stile): STAB (FM-Akkorde), CLICK (Rauschkörner, bei suom1saundi KLIKKI), 8-BIT (bei suom1saundi PIIP, Soundchip) NOISE (bei suom1saundi SUHINA: Rauschen, Riser, Downlifter) oder VOX (eine Stimme aus Formantsynthese, Vocal Chops; bei suom1saundi LAULU, FRE3tek und schr4nz SHOUT, p5ydub CHANT, neur0funk VOX: summende Quelle mit wachsendem Vibrato, Atem und Konsonant durch drei Formant-Resonanzen eines Vokals U O A E I; VOWEL, GLIDE zu den nächsten Vokalen, DECAY, BREATH); K3 FILTER der Summe (links Tiefpass, rechts Hochpass, Mitte aus), K4 BASS (Tiefen unter 100 Hz, bis etwa +9 dB); auch zweimal dasselbe. Neue Engine: ihr Klang und ein Pattern nach ihren Regeln, sie kommt **stumm** dazu (SEL holt sie rein), UNDO holt das alte zurück. Die Spur wechselt in allen vier Patterns (LAZY: B bis D folgen A; HARD + WORK LIVE: die Spur wird in die anderen drei übernommen; HARD + WORK PROD: nur im bearbeiteten Pattern, jede Spur kann je Pattern eine andere Engine spielen) |
+| HOME ein drittes Mal (nur fr3i) | Seite **FR3I**: K1 bis K4 das Genre der Spuren 1 bis 4 (ROMI, SUOM1, FRE3, SCHR4, P5YD, NEUR0): Stimme, Namen und Startklang dieses Genres in allen Patterns, Steps bleiben |
 | EDIT | Seite SOUND: die vier Klangparameter der Spur |
 | EDIT ein zweites Mal | Seite SOUND 2: PITCH (±24 Halbtöne), dann je Spur CLICK (Kick), FM.TIME (Sub), B.TIME (Perc) oder ATTACK (Hat, Stab, Click), DRIVE (Kick: P.TIME), CRUSH. Lockbar pro Step, Ziel für LFOs |
 | EDIT ein drittes Mal | **FILTER** der Spur (jede Spur, jeder Stil): CUTOFF 30 Hz–19 kHz, RESO, MODE LP/BP/HP, ENV (die eigene Hüllkurve der Spur öffnet oder schließt ihn pro Schlag, ±100 %); LFO- und MOD-ENV-Ziele CUTOFF und RESO (ganz rechts). Offen ohne Kosten; sechs Filter zusammen etwa +370 Instruktionen pro Sample. Speicherstand Version 23 (ältere laden mit offenem Filter) |
@@ -390,6 +430,8 @@ einem RISC-Kern, Takte pro Instruktion, Cache-Misses beim Ausführen aus dem Fla
 | schr4nz, schlimmster Fall, dazu GRAIN auf zwei Spuren | ~2 730 | 54 / 74 / 100 % |
 | neur0funk, schlimmster Fall | 2 386 | 47 / 64 / 88 % |
 | neur0funk, schlimmster Fall, dazu GRAIN auf zwei Spuren | 3 072 | 60 / 83 / 113 % |
+| fr3i, schlimmster Fall (Genres gemischt, z. B. SUOM1 NEUR0 SUOM1 NEUR0) | 2 588 | 51 / 70 / 95 % |
+| fr3i, schlimmster Fall, dazu GRAIN auf zwei Spuren | 3 223 | 63 / 87 / 118 % |
 
 SLICE: GATE kostet fast nichts, STUTTER wenig, GRAIN etwa 170 Instruktionen pro Sample und Spur. Deshalb höchstens
 zwei Spuren mit GRAIN, und GRAIN ist nach suom1saundi das Erste, was rausfliegt, wenn es am Gerät eng wird.
