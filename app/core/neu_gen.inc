@@ -83,10 +83,10 @@ static void neu_defaults(romi_pattern_t *p)
 {
     static const uint8_t DEF[4][9] = {
         /* p0   p1   p2   p3 level pan  dly  rev  q1 */
-        {  44,  56,  80,  50, 110,  64,   0,   0,  70},   /* KICK: TUNE DECAY (0.25 s) SWEEP (x8) DRIVE (q1 CLICK) */
-        {  40,  80,  80,  60, 100,  64,   0,   0,  50},   /* REESE: VOWEL (about O) MOVE DIRT DECAY (q1 DETUNE) */
-        {  40,  84,  92,  50,  70,  80,   0,  12,   0},   /* HAT: DECAY (21 ms) TONE METAL OPEN (q1 CHIP) */
-        {  75,  33,  90,  70, 104,  64,   0,  34,  60},   /* SNARE: DECAY (tail 0.17 s) TONE (190 Hz) SNAP CRACK
+        {  44,  68,  80,  40, 110,  64,   0,   0,  60},   /* KICK: TUNE DECAY (0.4 s) SWEEP (x8) DRIVE (q1 CLICK) */
+        {  40,  80,  80,  96, 100,  64,   0,   0,  50},   /* REESE: VOWEL (about O) MOVE DIRT DECAY (q1 DETUNE) */
+        { 100,  92,  40,  50,  98,  80,   0,  12,   0},   /* HAT: DECAY (60 ms) TONE METAL (more noise) OPEN (q1 CHIP) */
+        {  90,  33,  90,  70, 104,  64,   0,  34,  60},   /* SNARE: DECAY (the tail longer) TONE (190 Hz) SNAP CRACK
                                                          * (q1 CLICK: the body's punch) */
     };
     static const uint8_t SC[4] = {0, 120, 40, 0};

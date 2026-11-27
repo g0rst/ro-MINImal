@@ -306,7 +306,7 @@ static const float PERC_RATIO[8] = {1.0f, 1.41f, 1.73f, 2.0f, 2.76f, 3.5f, 4.07f
 /* fr3i: memetek's voices play without memetek's master (its drive, crusher and compressor are the genre's sum); this
  * brings each genre's to about the level it has there */
 static const float FR_TKG[6][4] = {{0}, {0}, {0.69f, 0.52f, 0.81f, 0.0f}, {0.57f, 0.43f, 0.72f, 0.0f}, {0},
-                                   {0.65f, 0.37f, 0.69f, 0.46f}};   /* (measured: each voice alone, rms at home and here) */
+                                   {0.62f, 0.62f, 0.68f, 0.57f}};   /* (measured: each voice alone, rms at home and here) */
 #ifndef NEU_IN
 #define NEU_IN 0.2f                     /* neur0funk: the sum into the drive (milder), out of the compressor */
 #endif
@@ -1888,8 +1888,14 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             pk = l > 0.0f ? l : -l;
             pr = r > 0.0f ? r : -r;
             pk = pk > pr ? pk : pr;
-            R.cmp_env = pk + (R.cmp_env - pk) * (pk > R.cmp_env ? 0.99247f : 0.99991f);
-            g = R.cmp_env > 0.316f ? (0.316f + (R.cmp_env - 0.316f) * (1.0f / 6.0f)) / R.cmp_env : 1.0f;
+            if (NEU) {                  /* neur0funk: a glue, not a squash: 10 ms attack (the kick's and the snare's
+                                         * fronts go through), 110 ms release, 3:1 over -8 dB */
+                R.cmp_env = pk + (R.cmp_env - pk) * (pk > R.cmp_env ? 0.99773f : 0.99979f);
+                g = R.cmp_env > 0.4f ? (0.4f + (R.cmp_env - 0.4f) * (1.0f / 3.0f)) / R.cmp_env : 1.0f;
+            } else {
+                R.cmp_env = pk + (R.cmp_env - pk) * (pk > R.cmp_env ? 0.99247f : 0.99991f);
+                g = R.cmp_env > 0.316f ? (0.316f + (R.cmp_env - 0.316f) * (1.0f / 6.0f)) / R.cmp_env : 1.0f;
+            }
             l *= g * (NEU ? NEU_MASTER : SCH ? SCH_MASTER : TEK_MASTER);
             r *= g * (NEU ? NEU_MASTER : SCH ? SCH_MASTER : TEK_MASTER);
         }

@@ -28,10 +28,13 @@
 #define TK_NHAT 2
 #define TK_NCB 384                      /* the reese's comb (a flanger): 8.7 ms at 44.1 kHz */
 #ifndef NEU_REESE_G
-#define NEU_REESE_G 0.8f                /* neur0funk's balance: the reese and the snare as loud as the kick */
+#define NEU_REESE_G 0.38f               /* neur0funk's balance: the reese and the snare as loud as the kick */
 #endif
 #ifndef NEU_SNARE_G
-#define NEU_SNARE_G 2.4f
+#define NEU_SNARE_G 2.9f
+#endif
+#ifndef NEU_KICK_G
+#define NEU_KICK_G 1.9f
 #endif
 #ifndef TK_BASS_G
 #define TK_BASS_G 4.0f                  /* memetek's balance: the bass the body, the hats over it */
@@ -96,6 +99,18 @@ static void tk_trig(int t, int note, float vel, int acc, int slide, const uint8_
         TK.kick.nk = 1.0f / ttanh(TK.kick.k);
         TK.kick.ph = 0.0f;
         TK.kick.vel = vel;
+        if (GS(t) == 5) {               /* neur0funk: a drum & bass kick, not a tekno one: no hold at full level, the
+                                         * whole tail falling from the hit (punch, then gone before the snare); less
+                                         * drive (no mud in the low mids); the click longer and louder (the attack
+                                         * that cuts through the reese) */
+            TK.kick.hold = (int32_t)(0.012f * (float)ROMI_SR);
+            TK.kick.kf = decay_coef(pmap((float)q[2], 0.002f, 3.0f) * 0.25f);   /* the drop: SNAP, 105 about 9 ms */
+            TK.kick.ka = decay_coef(tail / 6.9078f);
+            TK.kick.k = 1.0f + d * 3.0f;
+            TK.kick.nk = 1.0f / ttanh(TK.kick.k);
+            TK.kick.click = 0.25f + (float)q[1] * (1.2f / 127.0f);
+            TK.kick.kc = decay_coef(0.004f);
+        }
         break;
     }
     case ROMI_PERC:                     /* neur0funk's SNARE, three layers as the guides build it: the crack (a
@@ -288,7 +303,7 @@ static inline void tk_voices(float *v)
         x = x > 1.0f ? 1.0f : x < -1.0f ? -1.0f : x;
         x = ttanh(TK.kick.k * x) * TK.kick.nk * TK.kick.vel;
     }
-    v[ROMI_KICK] = x;
+    v[ROMI_KICK] = GS(ROMI_KICK) == 5 ? x * NEU_KICK_G : x;   /* (neur0funk: as loud as its snare) */
 
     x = 0.0f;
     if (GS(ROMI_SUB) == 3) {            /* RUMBLE: the ghost kick and low noise, smeared, filtered, ground */
@@ -364,15 +379,24 @@ static inline void tk_voices(float *v)
             }
             TK.ree.f += (TK.ree.ft - TK.ree.f) * TK.ree.gc;
             s = 0.0f;
-            for (k = 0; k < 3; k++) {
-                TK.ree.ph[k] += TK.ree.f * (1.0f + TK.ree.det * (float)(k - 1)) * INV_SR;
+            for (k = 0; k < 3; k++) {   /* (band-limited: a polyBLEP at each wrap, no aliasing under the dirt) */
+                float dt = TK.ree.f * (1.0f + TK.ree.det * (float)(k - 1)) * INV_SR, ph;
+                TK.ree.ph[k] += dt;
                 TK.ree.ph[k] -= (float)(int)TK.ree.ph[k];
-                s += 2.0f * TK.ree.ph[k] - 1.0f;
+                ph = TK.ree.ph[k];
+                s += 2.0f * ph - 1.0f;
+                if (ph < dt) {
+                    float u = ph / dt;
+                    s -= u + u - u * u - 1.0f;
+                } else if (ph > 1.0f - dt) {
+                    float u = (ph - 1.0f) / dt;
+                    s -= u * u + u + u + 1.0f;
+                }
             }
             TK.ree.phs += TK.ree.f * 0.5f * INV_SR;
             TK.ree.phs -= (float)(int)TK.ree.phs;
             s = ttanh(s * 0.34f * TK.ree.dk) * TK.ree.dnk;   /* DIRT */
-            y = tsvf_run(&TK.ree.f1, s, 1) * 1.6f + tsvf_run(&TK.ree.f2, s, 1) * 1.3f + tsvf_run(&TK.ree.lp, s, 0) * 0.35f;
+            y = tsvf_run(&TK.ree.f1, s, 1) * 1.6f + tsvf_run(&TK.ree.f2, s, 1) * 1.3f + tsvf_run(&TK.ree.lp, s, 0) * 0.75f;
             d = (1.2f + 3.0f * (0.5f + 0.5f * fsin(TK.ree.cph))) * 0.001f * (float)ROMI_SR;   /* the flanger: 1.2..4.2 ms */
             di = (int)d;
             fr = d - (float)di;
@@ -384,7 +408,8 @@ static inline void tk_voices(float *v)
                 y = y + c * (0.3f + 0.4f * TK.ree.move);
             }
             y = ttanh(y * 1.6f);                              /* ground again */
-            TK.ree.hp += (y - TK.ree.hp) * 0.0157f;           /* its lows out: the sub is the sine's */
+            TK.ree.hp += (y - TK.ree.hp) * 0.0100f;           /* under 70 Hz out: the sub is the sine's (its own
+                                                               * fundamental stays: no hole between sub and growl) */
             y -= TK.ree.hp;
             sub = fsin(TK.ree.phs) * 1.1f;
             if (TK.ree.att > 0.0f && TK.ree.amp < 1.0f) {

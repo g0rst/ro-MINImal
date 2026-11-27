@@ -149,14 +149,19 @@ Akzent Giftgrün, Gute Nacht „GOEDENACHT“.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
-| KICK | TEK-KICK von memetek, straff (0,25 s, Drop in 33 ms) | Two-Step: 1 und das „und“ der 3 (sonst Neuro vor der 3, Schub vorn, Doppel auf der 3) |
+| KICK | TEK-KICK von memetek, als Drum-&-Bass-Kick gespielt: kein Halten auf vollem Pegel, der ganze Schweif fällt ab dem Schlag (0,4 s bis −60 dB), Tonhöhe fällt in etwa 9 ms auf den Grundton, wenig Drive (kein Matsch in den unteren Mitten), lauter Klick für den Anschlag; so laut wie die Snare | Two-Step: 1 und das „und“ der 3 (sonst Neuro vor der 3, Schub vorn, Doppel auf der 3) |
 | REESE | neue Stimme (`tek_voices.inc`), ein „sprechender“ Neuro-Bass: drei Sägezähne gegeneinander verstimmt (DETUNE), verzerrt (DIRT), zwei Bandpässe auf den Formanten eines Vokals (VOWEL: U, O, A, E), bei jeder Note in die andere Richtung gefahren und im Achtel wackelnd (MOVE; Akzent: Sechzehntel), etwas Körper unter 420 Hz, ein Flanger einmal pro Takt, nochmal verzerrt, unter 110 Hz leer; darunter ein sauberer Sinus eine Oktave tiefer als Sub; Duck 94 % von der Kick | eine von vier Phrasen (Stöße mit den Kicks, Oktav-Schnipser, lang rollend, stotternd) auf Grundton, kleiner Sexte, Quinte, kleiner Terz, Oktave |
 | HAT | 808-Hats von memetek | alle Achtel, Sechzehntel in die Snares, letzte Achtel manchmal offen |
 | SNARE | neue Stimme in drei Schichten: Crack (kurzer Rauschstoß bei 3 kHz, CRACK), Körper (zwei Töne 1 : 1,83, fallen auf TONE, ab Werk 190 Hz; CLICK der Punch), Schweif (Rauschen ab 900 Hz, SNAP, DECAY); zusammen verzerrt, Hall 27 % | 2 und 4 betont, leise Geister auf 8, 10, 12, 15, 16 |
 | STAB | Engine STAB, dunkle Moll-Akkorde | Regeln der Engine |
 | RISER | Engine NOISE als Riser über einen Takt, stumm | |
 
-Summe: memeteks Master mit milderem Drive und ohne Crusher (der Dreck steckt im Reese), Kompressor wie FRE3tek. Last im
+Summe: memeteks Master mit milderem Drive und ohne Crusher (der Dreck steckt im Reese), dazu ein Kompressor als Kleber
+statt Quetsche: 10 ms Attack (Kick und Snare kommen mit ihrer Front durch), 110 ms Release, 3:1 ab −8 dB. Der Reese
+mit bandbegrenzten Sägezähnen (polyBLEP: kein Aliasing unter der Verzerrung), Körper unter 420 Hz doppelt so stark,
+Hochpass erst bei 70 Hz (kein Loch zwischen Sub und Growl), leiser gegen die Drums; Hats länger (60 ms) und mit mehr
+Rauschen; Snare mit längerem Schweif und lauter. Gemessen (16 s Groove): Kick, Snare, Reese und Hats mit Spitzen von
+0,57 / 0,72 / 0,60 / 0,57, die Summe 0,78 Spitze bei 11,7 dB Crest-Faktor, die Höhen über 4 kHz 2 bis 3 dB heller. Last im
 Simulator (schlimmster Fall) 2 386 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 3 072: die teuerste Kombination
 der Firmware. Handbuch im Labor-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal/neur0funk.html
 (`manual/neur0funk.py`).

@@ -40,8 +40,8 @@ UI = {
 }
 
 ROLE = [
-    L("memeteks Kick, straff: der Two-Step (oder Neuros Kick vor der Drei)",
-      "memetek's kick, tight: the two-step (or neuro's kick before three)"),
+    L("memeteks Kick als Drum-&-Bass-Kick: kurzer Fall, lauter Klick, wenig Drive; der Two-Step (oder Neuros Kick vor der Drei)",
+      "memetek's kick played as a drum & bass kick: a short fall, a loud click, little drive; the two-step (or neuro's kick before three)"),
     L("der Reese, ein sprechender Bass: verstimmte Sägezähne, verzerrt, durch Vokal-Formanten gefahren, ein Flanger, darunter ein sauberer Sinus",
       "the reese, a talking bass: detuned saws, distorted, swept through a vowel's formants, a flanger, a clean sine under it"),
     L("Achtel auf dem Offbeat, ab und zu Sechzehntel, am Taktende manchmal offen",
