@@ -1608,8 +1608,7 @@ int main(int argc, char **argv)
     }
 
     /* power-on: the style's own show without the collapse (ro:MINImal: the name flies in), then the fade; a touch
-     * ends it and still acts. SAVE held 2 s: saved, good night (collapse, smack, the words), then asleep: black,
-     * silent, the lights off; a touch wakes (and does nothing else) */
+     * ends it and still acts. SAVE held long: no standby any more */
     {
         int k, f;
         uint32_t lb, lk, db, dk;
@@ -1626,26 +1625,19 @@ int main(int argc, char **argv)
         CHECK(!romi_state(ROMI_Q_UFO) && romi_state(ROMI_Q_PLAYING), "intro: %d, playing %d", romi_state(ROMI_Q_UFO),
               romi_state(ROMI_Q_PLAYING));
         for (k = 0; k < 30; k++) frame(0);
-        held_b |= 1u << ROMI_B_SAVE;
-        for (k = 0; k < 125; k++) frame(0);
+        held_b |= 1u << ROMI_B_SAVE;               /* SAVE held 3 s: saved, the slots shown, nothing else (no standby) */
+        for (k = 0; k < 180; k++) frame(0);
+        CHECK(romi_state(ROMI_Q_SLOTSHOW) && romi_state(ROMI_Q_PLAYING), "SAVE held: slots %d, playing %d",
+              romi_state(ROMI_Q_SLOTSHOW), romi_state(ROMI_Q_PLAYING));
         held_b &= ~(1u << ROMI_B_SAVE);
-        CHECK(romi_state(ROMI_Q_NIGHT) == 1 && romi_save_wanted(), "SAVE held: night %d", romi_state(ROMI_Q_NIGHT));
-        for (k = 0; k < 60; k++) frame(0);
-        snprintf(path, sizeof path, "%s/screen-night.ppm", out);
-        write_screen(path);
-        for (f = 0; f < 400 && romi_state(ROMI_Q_NIGHT) == 1; f++) frame(0);
-        CHECK(romi_state(ROMI_Q_NIGHT) == 2 && !romi_state(ROMI_Q_PLAYING), "asleep: %d, playing %d", romi_state(ROMI_Q_NIGHT),
-              romi_state(ROMI_Q_PLAYING));
+        frame(0);
         romi_lights(&lb, &lk, &db, &dk);
-        CHECK(!lb && !lk && !db && !dk, "asleep: lights on");
         for (e = 0.0, k = 0; k < 60; k++) {
             int i;
             romi_render(blk, 128, 4096);
             for (i = 0; i < 256; i++) e += (double)blk[i] * blk[i];
         }
-        CHECK(e < 1e9, "asleep: sound (%g)", e);
-        tap_key(3);
-        CHECK(!romi_state(ROMI_Q_NIGHT) && !romi_state(ROMI_Q_PLAYING), "woken: night %d", romi_state(ROMI_Q_NIGHT));
+        CHECK(lb && e > 1e9 && !romi_state(ROMI_Q_SLOTSHOW), "after SAVE held: lights %u, sound %g", lb, e);
     }
 
     /* FRE3tek (HOME held 2 s): the tube collapses, a wall of speakers pumps, the name slams in; free tekno at 180,
@@ -2480,7 +2472,6 @@ int main(int argc, char **argv)
         tap_key(0);                             /* white key 1: the slot loaded already: nothing */
         CHECK(romi_slot_want() == -1, "slots: the loaded slot asked for");
         for (k = 0; k < 130; k++) frame(0);
-        CHECK(!romi_state(ROMI_Q_NIGHT), "slots: SAVE held with a key: good night");
         held_b &= ~(1u << ROMI_B_SAVE);
         frame(0);
         CHECK(!romi_state(ROMI_Q_SLOTSHOW), "slots: still shown");

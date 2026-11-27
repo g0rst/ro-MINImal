@@ -129,7 +129,7 @@ CONTROLS = [
     ("LFO", L("LFO 1 · LFO 2 · MOD; pito: raidan ääni alkuun", "LFO 1 · LFO 2 · MOD; halten: Klang der Spur auf Start",
               "LFO 1 · LFO 2 · MOD; 'uch: wab bI'reS")),
     ("REC", L("koskettimet soittavat raitaa", "die Tasten spielen die Spur", "leQmey He QoQmoH")),
-    ("SAVE", L("tallenna; pito 2 s: hyvää yötä", "speichern; 2 s halten: gute Nacht", "pol; cha' lup 'uch: maj ram")),
+    ("SAVE", L("tallenna; pito: projektipaikat", "speichern; halten: die Projektplätze", "pol; 'uch: jInmol chorgh")),
     ("PLAY", L("käynnistys ja pysäytys", "Start und Stopp", "bI'reS mev je")),
 ]
 
@@ -204,8 +204,7 @@ sec("Ensimmäinen minuutti", "Die erste Minute", "wa'DIch tup",
             L("<b>ARP</b>: yksi pieni mutaatio. <b>UNDO</b> (viimeinen musta): peru.", "<b>ARP</b>: eine kleine Mutation. <b>UNDO</b> (letzte schwarze): zurück.",
               "<b>ARP</b>: choH mach. <b>UNDO</b>: yIteq."),
             L("<b>HOME</b> ja nupit: TEMPO, SWING, DRIFT, DUCK.", "<b>HOME</b> und die Regler: TEMPO, SWING, DRIFT, DUCK.", "<b>HOME</b>: TEMPO, SWING, DRIFT, DUCK."),
-            L("<b>SAVE</b>: tallenna. Pidä 2 sekuntia: tallenna ja <b>hyvää yötä</b>.", "<b>SAVE</b>: speichern. 2 Sekunden halten: speichern und <b>hyvää yötä</b>.",
-              "<b>SAVE</b>: pol. cha' lup: <b>maj ram</b>."),
+            L("<b>SAVE</b>: tallenna.", "<b>SAVE</b>: speichern.", "<b>SAVE</b>: pol."),
             L("<b>SAVE</b> pohjassa + valkoinen kosketin 1–8: kahdeksan projektipaikkaa. Täysi paikka: lataa; tyhjä: tallenna nimellä.",
               "<b>SAVE</b> halten + weiße Taste 1–8: acht Projektplätze. Belegt: laden; leer: speichern unter.",
               "<b>SAVE</b> + leQmey chIS 1–8: jInmol chorgh. teblu': yIlI'; chIm: yIpol."),
@@ -424,7 +423,7 @@ sec("Reseptit", "Rezepte", "ghojmeH ghItlh",
             L("<b>Hiljainen tunti:</b> POTKU mykistetty, pumppu jää, HAPPO RESO 100, DRIFT 80. Odota.",
               "<b>Stille Stunde:</b> POTKU stumm, die Pumpe bleibt, HAPPO RESO 100, DRIFT 80. Warten.", "<b>tam rep:</b> POTKU tam, pum ratlh.")]))
 
-sec("UFO, uni ja hyvää yötä", "UFO, Schlaf und gute Nacht", "UFO, Qong, maj ram",
+sec("UFO ja uni", "UFO und Schlaf", "UFO, Qong",
     ("ul", [L("<b>Käynnistys:</b> vihreä 8-bittinen UFO laskeutuu harmaaseen metsään, kamera zoomaa, UFO räjähtää ja pirstaleista "
               "nousee nimi, jinglen kera. Sitten kuva häivytetään sivuille.",
               "<b>Einschalten:</b> Ein grünes 8-Bit-UFO landet im grauen Wald, die Kamera zoomt, es explodiert und aus den Splittern "
@@ -432,12 +431,7 @@ sec("UFO, uni ja hyvää yötä", "UFO, Schlaf und gute Nacht", "UFO, Qong, maj 
               "<b>bI'reS:</b> SuD 8-bit UFO Sor Daq leng, Hop, jor; pong Hu', bom mach."),
             L("<b>Kaksi minuuttia koskematta:</b> nimi pumppaa kickin tahdissa, kirjain kerrallaan vihreänä.",
               "<b>Zwei Minuten nichts berührt:</b> Der Name pumpt im Takt der Kick, ein Buchstabe nach dem anderen grün.",
-              "<b>cha' tup DachQo'DI':</b> pong pum kick rur."),
-            L("<b>SAVE 2 s:</b> tallentaa, kuva kutistuu kuin vanhassa putkitelkkarissa, musiikki maiskahtaa pois ja <b>HYVÄÄ YÖTÄ</b> "
-              "hehkuu. Sitten pimeää ja hiljaista, kunnes sammutat tai kosket.",
-              "<b>SAVE 2 s:</b> speichert, das Bild schnurrt zusammen wie bei einer alten Röhre, die Musik schmatzt weg und "
-              "<b>HYVÄÄ YÖTÄ</b> leuchtet. Dann dunkel und still, bis du ausschaltest oder etwas berührst.",
-              "<b>SAVE cha' lup:</b> pol, HaSta luj, QoQ SoQ, <b>HYVÄÄ YÖTÄ</b> wov.")]))
+              "<b>cha' tup DachQo'DI':</b> pong pum kick rur.")]))
 
 sec("Usein kysyttyä", "Häufige Fragen", "ghel law'",
     ("ul", [L("<b>Voiko tällä soittaa humppaa?</b> Teknisesti kyllä. Moraalisesti emme vastaa.",

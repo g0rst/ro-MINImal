@@ -228,8 +228,6 @@ static struct {
                                          * 3: none, from black) */
     uint8_t intro, boot;                /* the show at power-on (the style's own, no collapse): it does not change
                                          * the style, and a touch ends it and still acts; boot: not begun yet */
-    uint8_t night, save_held;           /* SAVE held 2 s: good night (1), then asleep (2) */
-    uint32_t save_t, night_t, night_ms;
     uint32_t fade_t, fade_ms;
     volatile uint8_t jg_want;           /* the jingle: asked for by the UI (1 UFO, 2 the beep alone, 3 stop) */
     uint8_t jg_mode;
@@ -4900,65 +4898,9 @@ static void draw_flyin(int f)
 }
 
 #define FADE_FRAMES 9
-#define NIGHT_IN 10                     /* good night: after the collapse, the words fade in, stay, fade out */
-#define NIGHT_HOLD 50
-#define NIGHT_OUT 15
-#define NIGHT_FRAMES (CRT_FRAMES + NIGHT_IN + NIGHT_HOLD + NIGHT_OUT)
-/* text with the few letters the font has not: \1 Ä, \2 Ö, \3 Ă (A, O and their marks above) */
-static int text_dia(int x, int y, const char *s, uint16_t c, int sc)
-{
-    char one[2] = {0, 0};
-    for (; *s; s++) {
-        int ch = (uint8_t)*s;
-        one[0] = (char)(ch == 1 || ch == 3 ? 'A' : ch == 2 ? 'O' : ch);
-        if (ch == 1 || ch == 2) {       /* two dots */
-            rect(x + sc, y - 2 * sc, sc, sc, c);
-            rect(x + 3 * sc, y - 2 * sc, sc, sc, c);
-        } else if (ch == 3) {           /* the breve: a small cup */
-            rect(x + sc, y - 3 * sc, sc, sc, c);
-            rect(x + 3 * sc, y - 3 * sc, sc, sc, c);
-            rect(x + 2 * sc, y - 2 * sc, sc, sc, c);
-        }
-        x = text(x, y, one, c, sc);
-    }
-    return x;
-}
-static void draw_night(uint16_t *px, int strip)
-{
-    int f = (int)((R.now - R.night_t) / 33u), lv;
-    const char *w = FREI ? "BONNE NUIT" : NEU ? "GOEDENACHT" : PSY ? "SHANTI" : SCH ? "GUTE NACHT" : TEK ? "DOBROU NOC" : STYLE ? "HYV\1\1 Y\2T\1" : "NOAPTE BUN\3";
-    if (R.night == 1u && f < CRT_FRAMES) {
-        draw_crt(px, strip, f);
-        return;
-    }
-    cv = px;
-    cv_y0 = strip * ROMI_STRIP_H;
-    rect(0, cv_y0, ROMI_W, ROMI_STRIP_H, C_BG);
-    if (R.night != 1u)
-        return;
-    f -= CRT_FRAMES;
-    lv = f < NIGHT_IN ? (f + 1) * 256 / NIGHT_IN : f < NIGHT_IN + NIGHT_HOLD ? 256
-         : (NIGHT_IN + NIGHT_HOLD + NIGHT_OUT - f) * 256 / NIGHT_OUT;
-    if (lv <= 0)
-        return;
-    if (lv > 256)
-        lv = 256;
-    {
-        int n = 0, v = 228 * lv / 256;
-        const char *p;
-        for (p = w; *p; p++)
-            n++;
-        text_dia(120 - (6 * n - 1) * 3 / 2, 112, w, STYLE ? mix565(PSY ? C_BG : 0u, C_ACC, (uint32_t)lv) : RGB(v, v, v * 15 / 16), 3);
-    }
-}
-
 void romi_draw(uint16_t *px, int strip)
 {
     int f;
-    if (R.night) {
-        draw_night(px, strip);
-        return;
-    }
     if (R.fade && !R.saver) {           /* the show's last picture (black, the name) fades into the pages */
         uint32_t al = (uint32_t)((R.now - R.fade_t) / 33u + 1u) * 256u / (FADE_FRAMES + 1u), i;
         draw_main(px, strip);
@@ -5762,7 +5704,7 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
     }
     if (pressed & 1u << ROMI_B_ENV)     /* ENV: a tap the page MIX, a hold (600 ms) opens or closes the mixer */
         R.env_t = now_ms ? now_ms : 1u;
-    if (R.env_t && (buttons & 1u << ROMI_B_ENV) && now_ms - R.env_t >= 600u && !R.night && !R.ufo) {
+    if (R.env_t && (buttons & 1u << ROMI_B_ENV) && now_ms - R.env_t >= 600u && !R.ufo) {
         R.env_t = 0;
         R.env_held = 1;
         R.mixer ^= 1u;
@@ -5786,55 +5728,6 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
         R.fx_t = 0;
         R.fx_held = 0;
     }
-    if (R.night) {                      /* good night, asleep: a touch wakes (and does nothing else) */
-        int any = (int)(pressed | kdown);
-        for (i = 0; i < ROMI_NE && !any; i++)
-            any = enc[i] != 0;
-        R.btn = buttons;
-        R.keys = keys;
-        R.now = now_ms;
-        R.dirty = 0;
-        if (any) {
-            R.night = 0;
-            R.fade = 3;                 /* the pages come up out of black */
-            R.fade_t = R.fade_ms = now_ms;
-            R.mus_on = 1;
-            R.touch_ms = now_ms ? now_ms : 1u;
-            R.dirty = STRIP_ALL;
-        } else if (R.night == 1u) {
-            uint32_t f = (now_ms - R.night_t) / 33u;
-            if (f >= (uint32_t)CRT_FRAMES && R.playing)
-                R.want_stop = 1;        /* the music is out by now: stop */
-            if (f >= (uint32_t)NIGHT_FRAMES) {
-                R.night = 2;            /* asleep: black, silent, dark, until a touch or the switch */
-                R.dirty = STRIP_ALL;
-            } else if (now_ms - R.night_ms >= 33u) {
-                R.night_ms = now_ms;
-                R.dirty = STRIP_ALL;
-            }
-        }
-        return;
-    }
-    if (pressed & 1u << ROMI_B_SAVE)    /* SAVE: a press saves; held 2 s, good night */
-        R.save_t = now_ms ? now_ms : 1u;
-    if (R.save_t && (buttons & 1u << ROMI_B_SAVE) && now_ms - R.save_t >= 2000u) {
-        R.save_t = 0;
-        R.save_wanted = 1;
-        R.night = 1;
-        R.night_t = R.night_ms = now_ms;
-        R.ufo = 0;
-        R.fade = 0;
-        R.saver = 0;
-        R.mus_on = 0;                   /* the music goes with the picture, a smack */
-        R.jg_want = 2;
-        R.btn = buttons;
-        R.keys = keys;
-        R.now = now_ms;
-        R.dirty = STRIP_ALL;
-        return;
-    }
-    if (!(buttons & 1u << ROMI_B_SAVE))
-        R.save_t = 0;
     if (pressed & 1u << ROMI_B_SAVE)
         R.save_dn = now_ms ? now_ms : 1u;
     if (!(buttons & 1u << ROMI_B_SAVE)) {
@@ -5843,14 +5736,13 @@ void romi_input(uint32_t buttons, uint32_t keys, const int32_t enc[ROMI_NE], uin
             R.slot_show = 0;
             R.dirty |= STRIP_ALL;
         }
-    } else if (R.save_dn && !R.ufo && !R.mixer && !R.night) {   /* SAVE held: the white keys 1..8 are
+    } else if (R.save_dn && !R.ufo && !R.mixer) {   /* SAVE held: the white keys 1..8 are
                                          * the project slots. A used one: the project (just saved by the press) for
                                          * that one; an empty one: this project saved into it too, and on in it */
         uint32_t k;
         for (k = 0; k < ROMI_SLOTS; k++)
             if (kdown >> WK[k] & 1u) {
                 kdown &= ~(1u << WK[k]);
-                R.save_t = 0;           /* (no good night) */
                 if ((int)k != R.slot_cur)
                     R.slot_req = (int16_t)(k | (R.slot_used >> k & 1u ? 0u : 0x100u));
             }
@@ -6590,10 +6482,6 @@ uint32_t romi_dirty(void)
 
 void romi_lights(uint32_t *buttons, uint32_t *keys, uint32_t *dim_buttons, uint32_t *dim_keys)
 {
-    if (R.night) {                      /* good night: all dark */
-        *buttons = *keys = *dim_buttons = *dim_keys = 0;
-        return;
-    }
     static const uint8_t WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
     static const uint8_t BK[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
     static const uint8_t PAGE_BTN[ROMI_NPAGES] = {ROMI_B_HOME, ROMI_B_EDIT, ROMI_B_ENV, ROMI_B_FX, ROMI_B_GLO,
@@ -6695,7 +6583,6 @@ int romi_state(int what)
     case ROMI_Q_SLOT: return R.slot_cur;
     case ROMI_Q_SLOTS: return R.slot_used;
     case ROMI_Q_SLOTSHOW: return R.slot_show;
-    case ROMI_Q_NIGHT: return R.night;
     case ROMI_Q_MIXER: return R.mixer;
     case ROMI_Q_MASCOT: return R.saver && R.sv_mascot;
     case ROMI_Q_FILL: return R.fill;

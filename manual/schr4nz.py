@@ -172,12 +172,6 @@ sec("Rezepte", "Recipes",
             L("<b>2003</b>: TEMPO 155, HAT DECAY 30, CLAP DRIVE 90.", "<b>2003</b>: TEMPO 155, HAT DECAY 30, CLAP DRIVE 90."),
             L("<b>Neues Hart</b>: TEMPO 160, RUMBLE DECAY 70, ALARM rein.", "<b>New hard</b>: TEMPO 160, RUMBLE DECAY 70, ALARM in.")]))
 
-sec("Gute Nacht", "Good night",
-    ("p", L("<b>SAVE</b> 2 Sekunden halten: speichert, die Röhre geht aus, und in Gelb steht „GUTE NACHT“ – Schranz kommt aus "
-            "Deutschland, also auf Deutsch. Dann dunkel und still.",
-            "Hold <b>SAVE</b> for 2 seconds: it saves, the tube goes out, and in yellow it says “GUTE NACHT” – schranz comes "
-            "from Germany, so in German. Then dark and silent.")))
-
 sec("Kleingedrucktes", "Small print",
     ("ul", [L("Im Simulator gezählt: im schlimmsten Fall knapp so viel Rechenzeit wie FRE3tek, grob 40–80 % des FM-1, mit "
               "GRAIN auf zwei Spuren bis an die Grenze. Am Gerät nicht gemessen.",

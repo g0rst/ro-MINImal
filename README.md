@@ -65,7 +65,7 @@ halten** springt in ein zufälliges der sechs Genres, nie in das laufende (fr3i 
 
 **FRE3tek** ist Free Tekno: Acid, Mental, Tribe, 180 BPM, F phrygisch. In der Genre-Liste (HOME halten) gewählt
 (Röhre zieht sich zusammen, eine Pixel-Boxenwand pumpt viermal im Takt, der Name knallt rein, die 3 in Dunkelrot, vier
-Tekno-Kicks als Jingle). Ein kurzer Tipp auf HOME blättert wie immer (beim Loslassen). Akzentfarbe Dunkelrot, Gute Nacht „DOBROU NOC“.
+Tekno-Kicks als Jingle). Ein kurzer Tipp auf HOME blättert wie immer (beim Loslassen). Akzentfarbe Dunkelrot.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -95,7 +95,7 @@ Handbuch im Flyer-Look, Deutsch und Englisch: https://g0rst.github.io/ro-MINImal
 **schr4nz** ist Schranz: harter deutscher Techno um 2000 (der Name stammt von Chris Liebing), 150 BPM, gerade, G-Moll,
 fast keine Melodie, alles Percussion, komprimiert und verzerrt. Show: Röhre zieht sich zusammen, gelb-schwarze Warnstreifen fahren ein, eine Gasmaske taucht aus dem Dunkel
 auf und atmet im Takt (Gläser blitzen gelb, der Filter pufft), dann presst sich der Name herunter, die 4 in Gelb.
-Jingle: Atemzug durch die Maske, vier verzerrte Kicks, ein gecrushter Schlag. Hintergrund Stahlgrau, Akzent Warngelb, Gute Nacht „GUTE NACHT“.
+Jingle: Atemzug durch die Maske, vier verzerrte Kicks, ein gecrushter Schlag. Hintergrund Stahlgrau, Akzent Warngelb.
 
 
 | Spur | Stimme | Regeln |
@@ -118,7 +118,7 @@ Instruktionen pro Sample (mit dem Hall des Rumble 2 198), mit GRAIN auf zwei Spu
 **p5ydub** ist Psytrance und Dub: 100 BPM (Psydub liegt bei 70 bis 110), D phrygisch, die Pentatonik für Bass und Melodie, kleine Moll-Akkorde, die das
 Delay zum Klang macht. Show: Röhre zieht sich zusammen, ein **Om** wird Strich für Strich in Erdtönen auf beigem Grund gezeichnet
 (Sonne dahinter, Ringe, die im Takt atmen), der Name **p5ydub** (die 5 in Terrakotta) kommt, sein letztes B hallt nach.
-Jingle: eine Klangschale mit Dub-Echo (punktierte Achtel) über einem runden Bassschlag. Hintergrund Sand, Akzent Terrakotta, Gute Nacht „SHANTI“.
+Jingle: eine Klangschale mit Dub-Echo (punktierte Achtel) über einem runden Bassschlag. Hintergrund Sand, Akzent Terrakotta.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -145,7 +145,7 @@ UFO, bei ro:MINImal ein Lautsprecher-Konus.
 (Cyber/Labor): ein Oszilloskop auf Schwarz, ein Sinus, eine zweite Welle schwebt dazu, beide verbiegen sich zum Reese,
 Bildzeilen rutschen weg, Linien blitzen Magenta und Cyan, dann kommt der Name Buchstabe für Buchstabe in Farben
 zerlegt und rastet ein, die 0 giftgrün. Jingle: ein Reese steigt aus dem Nichts, stottert, dann Kick und Snare bei 174.
-Akzent Giftgrün, Gute Nacht „GOEDENACHT“.
+Akzent Giftgrün.
 
 | Spur | Stimme | Regeln |
 |---|---|---|
@@ -200,8 +200,7 @@ Klang: die Summe durch den Master von ro:MINImal; memeteks Stimmen bekommen ohne
 gemessenen Pegel, damit jede allein so laut ist wie in ihrem Genre (Kick, Bass, Hats und Snare: RMS gleich auf 1 %).
 Ohne memeteks Kompressor ist ein voller memetek-Groove in fr3i etwa 25 % lauter, die Summe begrenzt weich. Last im
 Simulator (schlimmster Fall, alle sechs Stimmensätze bereit, nur die gespielten klingen) 2 388 bis 2 588 Instruktionen
-pro Sample je nach Genres, mit GRAIN auf zwei Spuren bis 3 223: so viel wie neur0funk. Akzent Violett, Gute Nacht
-„BONNE NUIT“, das Maskottchen im Bildschirmschoner sechs Balken in den Farben der Genres. Speicherstand Version 24
+pro Sample je nach Genres, mit GRAIN auf zwei Spuren bis 3 223: so viel wie neur0funk. Akzent Violett, das Maskottchen im Bildschirmschoner sechs Balken in den Farben der Genres. Speicherstand Version 24
 (die Genres der Spuren im Einstellungsobjekt; ältere laden ohne fr3i).
 
 ## Zwei Stile, zwei Firmwares: ro:MINImal und suom1saundi
@@ -399,8 +398,7 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | SEQ | zurück zu den Steps und Seite EUCLID: Schläge, Rotation, Chance (stufenlos, 1 bis 100 %), Akzent auf jedem n-ten Schlag oder RANDOM (etwa jeder dritte, zufällig, mindestens einer) |
 | SEQ ein zweites Mal | Seite LINK: die Steps der Spur hängen von einer anderen Spur ab. Quelle und Modus: WITH (nur mit ihren Schlägen), GAPS (nur in ihren Lücken), AFTER (einen Step danach). K3 FOLLOW: die Töne der Spur folgen den Akkorden einer anderen Spur (ab Werk: SUB folgt STAB; OFF schaltet es ab). K4 ACCENT: akzentuierte Schläge einer anderen Spur akzentuieren diese Spur auf demselben Step |
 | SAVE | Projekt in seinen Platz im Flash sichern (ein Objekt, nur wenn sich etwas geändert hat) |
-| SAVE gehalten (0,3 s) | Seite **PROJECTS**: acht Projektplätze auf den weißen Tasten 1 bis 8, je mit Genre (in dessen Farbe) und Tempo, der geladene markiert; belegte Tasten leuchten. Weiße Taste auf einen belegten Platz: dieses Projekt laden (das aktuelle ist durch den Druck auf SAVE schon gesichert; ein laufender Groove spielt im neuen weiter, von vorn). Auf einen leeren Platz: das aktuelle Projekt dort auch sichern und darin weiterarbeiten („speichern unter“). Mit einer Taste dabei keine gute Nacht. Beim Einschalten kommt der zuletzt gesicherte Platz |
-| SAVE 2 s gehalten | speichern und gute Nacht: Bild zieht sich zusammen (Röhre), Musik blendet mit aus, Schmatzer, „noapte bună“ (bei suom1saundi „hyvää yötä“); dann Bildschirm, Ton und Lichter aus, bis zum Ausschalten. Eine Berührung weckt (und tut sonst nichts). Die Firmware kann das FM-1 nicht selbst ausschalten |
+| SAVE gehalten (0,3 s) | Seite **PROJECTS**: acht Projektplätze auf den weißen Tasten 1 bis 8, je mit Genre (in dessen Farbe) und Tempo, der geladene markiert; belegte Tasten leuchten. Weiße Taste auf einen belegten Platz: dieses Projekt laden (das aktuelle ist durch den Druck auf SAVE schon gesichert; ein laufender Groove spielt im neuen weiter, von vorn). Auf einen leeren Platz: das aktuelle Projekt dort auch sichern und darin weiterarbeiten („speichern unter“). Beim Einschalten kommt der zuletzt gesicherte Platz |
 | Einschalten | die Start-Show des Stils: ro:MINImal fliegt herein (rominimal.fwsc), bei suom1saundi.fwsc landet das UFO; danach Überblendung. Eine Berührung beendet sie und wirkt sofort |
 | PRESETS | Pattern A bis D, im Lauf zum nächsten Takt. Bearbeitet wird immer A, auch wenn B, C oder D läuft |
 | NEW auf B, C oder D | diese Spielart neu würfeln; A bleibt |

@@ -95,8 +95,8 @@ def page(i, lang):
                          "The tube collapses, an Om is drawn stroke by stroke in earth tones on sand, the sun behind it and rings that "
                          "breathe in time; the name comes, its last B echoing on. Jingle: a struck singing bowl with its dub echo "
                          "(a dotted eighth) over a round bass thud.") + "</li>")
-    out.append("<li>" + ("Hinaus genauso: HOME halten und ein anderes Genre wählen, oder GLO 2 Sekunden halten für eines per Zufall. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen. Gute Nacht (SAVE halten): „SHANTI“." if de else
-                         "Out the same way: hold HOME and choose another genre, or hold GLO 2 seconds for one at random. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres. Good night (SAVE held): “SHANTI”.") + "</li></ol>")
+    out.append("<li>" + ("Hinaus genauso: HOME halten und ein anderes Genre wählen, oder GLO 2 Sekunden halten für eines per Zufall. Jeder Druck überspringt die Show. Spur leeren (schwarze Taste 7) 2 Sekunden halten: <b>fr3i</b>, ein leeres Projekt, die Spuren behalten die Stimmen dieses Genres und lassen sich mit anderen Genres mischen." if de else
+                         "Out the same way: hold HOME and choose another genre, or hold GLO 2 seconds for one at random. Any touch skips the show. Hold CLEAR (black key 7) 2 seconds: <b>fr3i</b>, an empty project; the tracks keep this genre's voices and mix with other genres.") + "</li></ol>")
     out.append(f"<h2>{'Die sechs Spuren' if de else 'The six tracks'}</h2>")
     keys = ["1", "2", "3", "4", "5", "6"]
     out.append(table(["taste", "spur", "rolle"] if de else ["key", "track", "role"],

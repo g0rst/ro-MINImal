@@ -156,14 +156,6 @@ sec("Rezepte", "Recipes",
             L("<b>Acid-Spirale</b>: ACID RESO 120, ENVMOD 100, LFO 2 auf DECAY, SHAPE RAND.", "<b>Acid spiral</b>: ACID RESO 120, ENVMOD 100, LFO 2 on DECAY, SHAPE RAND."),
             L("<b>Morgengrauen</b>: TEMPO 165, KICK DECAY 70, HAT CHIP hoch, AIR 50 %.", "<b>Dawn</b>: TEMPO 165, KICK DECAY 70, HAT CHIP up, AIR 50 %.")]))
 
-sec("Dobrou noc", "Dobrou noc",
-    ("p", L("<b>SAVE</b> 2 Sekunden halten: speichert, die Röhre geht aus, die Musik schmatzt weg, und in Dunkelrot steht "
-            "„DOBROU NOC“ – gute Nacht auf Tschechisch, ein Gruß an die Free-Tekno-Szene dort. Dann dunkel und still, bis du "
-            "ausschaltest oder etwas berührst.",
-            "Hold <b>SAVE</b> for 2 seconds: it saves, the tube goes out, the music smacks away, and in dark red it says "
-            "“DOBROU NOC” – good night in Czech, a greeting to the free tekno scene there. Then dark and silent until you "
-            "switch off or touch something.")))
-
 sec("Kleingedrucktes", "Small print",
     ("ul", [L("Im Simulator gezählt: im schlimmsten Fall etwa so viel Rechenzeit wie suom1saundi, grob 40–70 % des FM-1, mit "
               "GRAIN auf zwei Spuren bis zu 90 %. Am Gerät nicht gemessen.",

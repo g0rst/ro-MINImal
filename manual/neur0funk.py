@@ -165,12 +165,6 @@ sec("Rezepte", "Recipes",
             L("<b>Labor</b>: REESE MOVE 120, DIRT 120, VOWEL 90.", "<b>Lab</b>: REESE MOVE 120, DIRT 120, VOWEL 90."),
             L("<b>Halftime</b>: TEMPO 87, die Snare nur auf Step 9.", "<b>Halftime</b>: TEMPO 87, the snare on step 9 alone.")]))
 
-sec("Gute Nacht", "Good night",
-    ("p", L("<b>SAVE</b> 2 Sekunden halten: speichert, die Röhre geht aus, in Giftgrün steht „GOEDENACHT“ – Neurofunk "
-            "hat viel aus den Niederlanden. Dann dunkel und still.",
-            "Hold <b>SAVE</b> for 2 seconds: it saves, the tube goes out, in toxic green it says “GOEDENACHT” – neurofunk "
-            "owes a lot to the Netherlands. Then dark and silent.")))
-
 sec("Kleingedrucktes", "Small print",
     ("ul", [L("Im Simulator gezählt: im schlimmsten Fall 2 386 Instruktionen pro Sample, mit GRAIN auf zwei Spuren 3 072: "
               "die teuerste Kombination der Firmware. Am Gerät nicht gemessen.",
