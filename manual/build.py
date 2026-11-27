@@ -119,9 +119,9 @@ ol(T("Press [[PLAY STOP]]. A groove runs. The firmware makes a new one at every 
    T("Press one of the six black keys on the left: KICK, SUB, HAT, PERC, STAB, CLICK. That track is selected.",
      "Eine der sechs schwarzen Tasten links drücken: KICK, SUB, HAT, PERC, STAB, CLICK. Diese Spur ist gewählt.",
      "Apasă una dintre cele șase clape negre din stânga: KICK, SUB, HAT, PERC, STAB, CLICK. Pista este selectată."),
-   T("Tap white keys. The 16 white keys are the 16 steps of that track.",
-     "Weiße Tasten tippen. Die 16 weißen Tasten sind die 16 Steps dieser Spur.",
-     "Atinge clapele albe. Cele 16 clape albe sunt cei 16 pași ai pistei."),
+   T("Tap white keys. The 16 white keys are the 16 steps of that track; a step switched on sounds at once, stopped too.",
+     "Weiße Tasten tippen. Die 16 weißen Tasten sind die 16 Steps dieser Spur; ein eingeschalteter Step erklingt sofort, auch gestoppt.",
+     "Atinge clapele albe. Cele 16 clape albe sunt cei 16 pași ai pistei; un pas pornit sună imediat, și oprit."),
    T("Press NEW (the fourth black key from the right) for a new pattern on this track. Press [[ARP]] for one small "
      "change.",
      "NEW drücken (die vierte schwarze Taste von rechts) für ein neues Pattern auf dieser Spur. [[ARP]] drücken für "
@@ -159,7 +159,7 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
                               "vorige und nächste Spur; im Tastenmodus die Oktave",
                               "pista anterioară și următoare; în modul clape, octava")),
       ("[[HOME]]", T("page GROOVE; pressed again: GROOVE 2 (the engines of tracks 5 and 6). Held 0.6 s: the list of "
-                     "genres (any knob scrolls, HOME takes one, white keys 1 – 7 at once)",
+                     "genres (any knob scrolls, HOME takes one, white keys 1 – 10 at once)",
                      "Seite GROOVE; nochmal gedrückt: GROOVE 2 (die Engines der Spuren 5 und 6). 0,6 s gehalten: die "
                      "Genre-Liste (jeder Regler scrollt, HOME nimmt eines, weiße Tasten 1 – 7 direkt)",
                      "pagina GROOVE; apăsat din nou: GROOVE 2 (engine-urile pistelor 5 și 6). Ținut 0,6 s: lista "
@@ -203,7 +203,8 @@ table(T(["control", "what it does"], ["bedienelement", "funktion"], ["control", 
                      "salvează; ținut: cele opt locuri de proiect pe clapele albe")),
       ("[[PLAY STOP]]", T("start and stop", "Start und Stopp", "pornire și oprire")),
       (T("16 white keys", "16 weiße Tasten", "16 clape albe"),
-       T("the steps of the selected track", "die Steps der gewählten Spur", "pașii pistei selectate")),
+       T("the steps of the selected track (switched on, heard at once)", "die Steps der gewählten Spur (eingeschaltet sofort zu hören)",
+         "pașii pistei selectate (porniți, se aud imediat)")),
       (T("black keys 1 – 6", "schwarze Tasten 1 – 6", "clapele negre 1 – 6"),
        SAME("KICK, SUB, HAT, PERC, STAB, CLICK")),
       (T("black keys 7 – 11", "schwarze Tasten 7 – 11", "clapele negre 7 – 11"),

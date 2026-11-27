@@ -443,7 +443,7 @@ Soft-Clipper in der Summe. 44,1 kHz, Blöcke zu 256 Frames.
 | Bedienelement | Funktion |
 | --- | --- |
 | PLAY | Start und Stopp |
-| 16 weiße Tasten | die Steps der gewählten Spur; tippen schaltet um |
+| 16 weiße Tasten | die Steps der gewählten Spur; tippen schaltet um, ein eingeschalteter Step erklingt sofort (auch gestoppt) |
 | weiße Taste halten + K1 / K2 / K3 / K4 | Note, Chance (stufenlos, 1 % pro Raste), Akzent (bei SUB/STAB: OFF, ACC, SLIDE, ACC+SLIDE), Ratchet (1 bis 4 Schläge) dieses Steps |
 | weiße Taste halten + SELECT | Mikrotiming dieses Steps (bequemer auf der Seite TIMING) |
 | weiße Taste halten + ALGORITHM | Trig-Bedingung: 1:2 … 8:8 (Takt A von je B), FILL, !FILL, PRE, !PRE, 1ST, !1ST; eine Kerbe im Kästchen zeigt sie |

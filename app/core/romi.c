@@ -6932,6 +6932,8 @@ mixer_pre:
                         R.step_edited = 0;
                 } else if (i < tr->len) {
                     tr->step[i].flags ^= ROMI_ST_ON;
+                    if (tr->step[i].flags & ROMI_ST_ON)   /* a step switched on is heard at once (with its note) */
+                        tq_push(R.track, tr->step[i].note, 110);
                     changed();
                 }
             }

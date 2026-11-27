@@ -2649,6 +2649,25 @@ int main(int argc, char **argv)
               "PATTERN: kept with the settings");
     }
 
+    /* a step switched on is heard at once, stopped too (in every genre); switched off, nothing */
+    {
+        double rms0 = 0, rms1 = 0;
+        int k;
+        romi_init(82);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        run(1.0, 0, 0, 0);                      /* (the show's jingle gone) */
+        romi_project()->pat[0].tr[ROMI_KICK].step[1].flags = 0;
+        CHECK(!romi_state(ROMI_Q_PLAYING), "audition: stopped");
+        tap_key(2);                             /* white key 2: step 2 on */
+        run(0.1, 0, 0, &rms1);
+        tap_key(2);                             /* off again */
+        run(0.1, 0, 0, &rms0);
+        CHECK(romi_project()->pat[0].tr[ROMI_KICK].step[1].flags == 0 && rms1 > 0.01 && rms0 < rms1 * 0.5,
+              "audition: on %.4f, off %.4f", rms1, rms0);
+        printf("audition: a step switched on, stopped: rms %.3f\n", rms1);
+    }
+
     /* B, C and D by the common rules and the genre's own (genre_var): in each genre (fr3i aside) B..D differ from A */
     {
         int g, k, changed = 0;
