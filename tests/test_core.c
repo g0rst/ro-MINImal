@@ -2489,6 +2489,39 @@ int main(int argc, char **argv)
               romi_state(ROMI_Q_SLOT), romi_state(ROMI_Q_SLOTS));
     }
 
+    /* MIDI OUT +NOTES (GLOBAL, knob 3): each track's hits as notes on its own channel, 1 to 6, every note-on with its
+     * note-off; a muted track sends nothing; STOP sends the last offs */
+    {
+        int on[ROMI_TRACKS] = {0}, off[ROMI_TRACKS] = {0}, bad = 0, k;
+        uint32_t pkt;
+        romi_init(180);
+        frame(0);
+        for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+        romi_project()->clock_out = 2;
+        for (k = 0; k < ROMI_PATTERNS; k++)
+            romi_project()->pat[k].tr[ROMI_HAT].mute = 1;
+        while (romi_midi_out_pop(&pkt)) ;
+        tap_button(ROMI_B_PLAY);
+        for (k = 0; k < 120; k++) {
+            run(0.017, 0, 0, 0);
+            frame(0);
+            while (romi_midi_out_pop(&pkt)) {
+                uint32_t cin = pkt & 15u, st = pkt >> 8 & 0xFFu, ch = st & 15u;
+                if (ch >= ROMI_TRACKS || (cin != 9u && cin != 8u) || (st >> 4) != cin) { bad++; continue; }
+                if (cin == 9u) on[ch]++; else off[ch]++;
+            }
+        }
+        tap_button(ROMI_B_PLAY);
+        run(0.05, 0, 0, 0);
+        while (romi_midi_out_pop(&pkt))
+            if ((pkt & 15u) == 8u) off[pkt >> 8 & 15u]++;
+        CHECK(!bad && on[ROMI_KICK] >= 6 && on[ROMI_HAT] == 0, "MIDI notes out: bad %d, kick %d, hat %d", bad, on[ROMI_KICK],
+              on[ROMI_HAT]);
+        for (k = 0; k < ROMI_TRACKS; k++)
+            CHECK(on[k] == off[k], "MIDI notes out: track %d, %d on, %d off", k + 1, on[k], off[k]);
+        printf("MIDI notes out, 2 s: kick %d sub %d perc %d stab %d click %d\n", on[0], on[1], on[3], on[4], on[5]);
+    }
+
     /* MIDI: channel 1 plays the kick */
     romi_init(3);
     romi_midi_note(0, 60, 127);

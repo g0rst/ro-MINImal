@@ -40,7 +40,7 @@ UI = {
     "th_ctl": L(["säädin", "mitä se tekee"], ["Element", "was es tut"], ["SeH", "nuq ta'"]),
     "pg_home": L("raitojen 5/6 moottori, FILTER, BASS", "Engine der Spuren 5/6, FILTER, BASS", "He 5/6 QuQ, FILTER, BASS"),
     "pg_glo": L("pohjasävel, asteikko, MIDI-kello, CHAIN · MODE, PLAY, AIR, WORK",
-                "Grundton, Skala, MIDI-Clock, CHAIN · MODE, PLAY, AIR, WORK",
+                "Grundton, Skala, MIDI OUT, CHAIN · MODE, PLAY, AIR, WORK",
                 "QoQ botlh, scale, clock, CHAIN · MODE, PLAY, AIR, WORK"),
 }
 
@@ -403,7 +403,9 @@ sec("Koskettimet ja MIDI", "Tasten und MIDI", "leQmey MIDI je",
               "<b>REC</b>: leQmey He QoQmoH, C4 botlh."),
             L("MIDI-kanavat 1–6 soittavat kuutta raitaa; kanava 10 on rumpukartta (36 potku, 42 hattu …).",
               "MIDI-Kanäle 1–6 spielen die sechs Spuren; Kanal 10 ist eine Drum-Map (36 Kick, 42 Hat …).", "MIDI 1 – 6: jav He; MIDI 10: drum."),
-            L("Start/stop vastaanotetaan; CLOCK päällä: kello USB:n yli.", "Start/Stopp kommen an; mit CLOCK geht die Clock über USB raus.", "bI'reS mev je; CLOCK: USB.")]))
+            L("Start/stop vastaanotetaan; MIDI OUT CLOCK: kello USB:n yli; +NOTES: myös raidat nuotteina kanavilla 1–6.",
+              "Start/Stopp kommen an; MIDI OUT CLOCK: die Clock über USB raus; +NOTES: dazu die Spuren als Noten auf Kanal 1–6.",
+              "bI'reS mev je; MIDI OUT CLOCK: USB; +NOTES: chIS 1–6.")]))
 
 sec("Reseptit", "Rezepte", "ghojmeH ghItlh",
     ("ul", [L("<b>UFO laskeutuu:</b> raita 6 → SUHINA, LENGTH 1 BAR, NEW kunnes tulee riser, SWEEP oikealle, RESO ylös.",

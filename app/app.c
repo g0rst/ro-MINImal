@@ -74,6 +74,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     romi_render(lr, n, master_q12);
     while ((b = romi_midi_rt_pop()) >= 0)            /* MIDI clock, start and stop: single-byte packets (CIN 0xF) */
         plat_midi_send((uint32_t)b << 8 | 0x0Fu, TO_USB);
+    while (romi_midi_out_pop(&pkt))                  /* the tracks' notes, channels 1 to 6 (MIDI OUT +NOTES) */
+        plat_midi_send(pkt, TO_USB);
 }
 
 void app_panic(void) { romi_panic(); }

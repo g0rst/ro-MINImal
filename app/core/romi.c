@@ -127,6 +127,10 @@ static struct {
     volatile uint8_t tq_w, tq_r;
     volatile uint8_t rt[16];            /* MIDI real-time bytes out */
     volatile uint8_t rt_w, rt_r;
+    volatile uint32_t mo[32];           /* MIDI notes out (USB-MIDI packets), from the render */
+    volatile uint8_t mo_w, mo_r;
+    uint8_t mo_on[ROMI_TRACKS];         /* the note each track holds out, + 1 (0 none) */
+    int32_t mo_left[ROMI_TRACKS];       /* samples until its note-off */
     volatile uint8_t flash[ROMI_TRACKS];   /* a trigger happened: the screen shows it */
     bus_t bus[ROMI_TRACKS];
     struct { float ph, amp, ac, penv, pc, f0, pd, drive, norm, vel, clickamt; int32_t click; } kick;
@@ -694,6 +698,50 @@ static void rt_push(uint8_t b)
     R.rt_w = (uint8_t)((w + 1u) & 15u);
 }
 
+/* MIDI notes out (GLOBAL: MIDI OUT +NOTES): each track on its own channel, 1 to 6, as the sequencer plays it */
+static void mo_push(uint32_t pkt)
+{
+    uint8_t w = R.mo_w;
+    if ((uint8_t)((w + 1u) & 31u) == R.mo_r)
+        return;
+    R.mo[w] = pkt;
+    R.mo_w = (uint8_t)((w + 1u) & 31u);
+}
+static void mo_off(int t)
+{
+    if (R.mo_on[t]) {
+        mo_push(0x08u | (0x80u | (uint32_t)t) << 8 | (uint32_t)(R.mo_on[t] - 1u) << 16);
+        R.mo_on[t] = 0;
+    }
+    R.mo_left[t] = 0;
+}
+static void mo_note(int t, int note, float vel, int acc, float gate)
+{
+    int n;
+    uint32_t v;
+    if (R.prj.clock_out < 2u || PAT->tr[t].mute || (R.solo >= 0 && R.solo != t))
+        return;
+    mo_off(t);
+    n = t == ROMI_KICK ? 36 + note : t == ROMI_HAT ? 42 + note : t == ROMI_SUB ? (int)R.prj.root + 12 + note
+      : (int)R.prj.root + 24 + note;    /* (the drums as GM's kick and closed hat, the rest in the key) */
+    n = n < 0 ? 0 : n > 127 ? 127 : n;
+    v = acc ? 127u : (uint32_t)(vel * 110.0f);
+    v = v < 1u ? 1u : v > 127u ? 127u : v;
+    mo_push(0x09u | (0x90u | (uint32_t)t) << 8 | (uint32_t)n << 16 | v << 24);
+    R.mo_on[t] = (uint8_t)(n + 1);
+    R.mo_left[t] = (int32_t)gate;
+}
+
+int romi_midi_out_pop(uint32_t *pkt)
+{
+    uint8_t r = R.mo_r;
+    if (r == R.mo_w)
+        return 0;
+    *pkt = R.mo[r];
+    R.mo_r = (uint8_t)((r + 1u) & 31u);
+    return 1;
+}
+
 int romi_midi_rt_pop(void)
 {
     uint8_t r = R.rt_r, b;
@@ -989,8 +1037,11 @@ static void transport(int start)
         R.playing = 1;
         rt_push(0xFA);
     } else if (R.playing) {
+        int t;
         R.playing = 0;
         rt_push(0xFC);
+        for (t = 0; t < ROMI_TRACKS; t++)
+            mo_off(t);                  /* (no note left hanging in the computer) */
     }
 }
 
@@ -1658,6 +1709,10 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             }
             R.mclk -= 1.0f;
         }
+        if (R.prj.clock_out == 2u)
+            for (k = 0; k < ROMI_TRACKS; k++)
+                if (R.mo_left[k] > 0 && --R.mo_left[k] == 0)
+                    mo_off((int)k);
         for (k = 0; k < 2u * ROMI_TRACKS; k++) {
             uint32_t t = k >> 1, j = k & 1u;
             if (R.pend[t][j].on && --R.pend[t][j].delay < 0) {
@@ -1665,6 +1720,9 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
                                         R.pend[t][j].rep + 1u == ROMI_ST_RATCH(PAT->tr[t].step[R.pend[t][j].si & 15u].flags));
                 trig((int)t, R.pend[t][j].note, R.pend[t][j].vel, R.pend[t][j].acc,
                      PAT->tr[t].step[R.pend[t][j].si & 15u].lock);
+                if (R.prj.clock_out == 2u)
+                    mo_note((int)t, R.pend[t][j].note, R.pend[t][j].vel, R.pend[t][j].acc,
+                            (R.pend[t][j].rep ? (float)R.pend[t][j].gap : s16) * 0.75f);
                 R.slide_now = 0;
                 if (R.pend[t][j].rep) {
                     R.pend[t][j].rep--;
@@ -2878,7 +2936,7 @@ static void prj_sanitize(romi_project_t *p)
     LIM(p->dly_fb, 0, 127);
     LIM(p->rev_size, 0, 127);
     LIM(p->rev_damp, 0, 127);
-    LIM(p->clock_out, 0, 1);
+    LIM(p->clock_out, 0, 2);
     LIM(p->cur_pat, 0, ROMI_PATTERNS - 1);
     LIM(p->chain, 0, 4);
     LIM(p->mode, 0, 1);
@@ -3629,7 +3687,7 @@ static void cat_int(char *d, int v)
 }
 
 /* ------------------------------------------------------------ parameters --- */
-enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK, F_FMODE, F_FCUT };
+enum { F_NUM, F_BPM, F_PCT, F_PAN, F_ROOT, F_SCALE, F_DTIME, F_ONOFF, F_SUBRATIO, F_PRATIO, F_CHORD, F_CHAIN, F_EPROB, F_EACC, F_TRACK, F_DEPSRC, F_DEPMODE, F_SHIFT, F_LRATE, F_LDEPTH, F_LTARGET, F_LSHAPE, F_PITCH, F_MODE, F_ORDER, F_RST, F_STYLE, F_PWAVE, F_PARP, F_SLMODE, F_SLRATE, F_ENGINE, F_SLTGT, F_P127, F_NLEN, F_NSWEEP, F_FILT, F_WORK, F_FMODE, F_FCUT, F_MIDIOUT };
 typedef struct { const char *name; uint8_t *v; uint8_t lo, hi, fmt, big; } param_t;
 
 static const char *const TRACK_NAMES[6][ROMI_TRACKS] = {{"KICK", "SUB", "HAT", "PERC", "STAB", "CLICK"},
@@ -3869,7 +3927,7 @@ static int page_params(param_t p[4])
     default:
         P(0, "ROOT", &R.prj.root, 24, 47, F_ROOT, 0);
         P(1, "SCALE", &R.prj.scale, 0, NSCALES - 1, F_SCALE, 0);
-        P(2, "CLOCK", &R.prj.clock_out, 0, 1, F_ONOFF, 0);
+        P(2, "MIDI OUT", &R.prj.clock_out, 0, 2, F_MIDIOUT, 0);
         P(3, "CHAIN", &R.prj.chain, 0, 4, F_CHAIN, 0);
         break;
     }
@@ -3937,6 +3995,7 @@ static void param_text(const param_t *p, char *t)
     case F_SCALE: cat(t, SCALE[v < NSCALES ? v : 0]); break;
     case F_DTIME: cat(t, DTIME[v > 2 ? 2 : v]); break;
     case F_ONOFF: cat(t, v ? "ON" : "OFF"); break;
+    case F_MIDIOUT: cat(t, v == 2 ? "+NOTES" : v ? "CLOCK" : "OFF"); break;
     case F_SUBRATIO: cat(t, "X"); cat_int(t, 1 + v * 3 / 128); break;
     case F_PRATIO: cat(t, "R"); cat_int(t, 1 + (v >> 4)); break;
     case F_CHORD: cat(t, CHORD[v * 5 / 128]); break;

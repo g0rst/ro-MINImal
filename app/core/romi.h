@@ -160,6 +160,7 @@ void romi_render(int32_t *lr, uint32_t n, uint32_t gain_q12);
 void romi_midi_note(uint32_t channel, uint32_t note, uint32_t velocity);
 void romi_midi_transport(int start);    /* MIDI start / stop in */
 int romi_midi_rt_pop(void);             /* a real-time byte to send (0xF8, 0xFA, 0xFC), or -1 */
+int romi_midi_out_pop(uint32_t *pkt);   /* a note on or off to send (a USB-MIDI packet; GLOBAL MIDI OUT +NOTES): 1 */
 
 /* ---- main loop ---- */
 /* the panel as it is now: held buttons (bit ROMI_B_*), held keys (bit k), detents since the last call */

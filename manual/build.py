@@ -408,7 +408,7 @@ table(T(["button", "page", "KNOB1", "KNOB2", "KNOB3", "KNOB4"], ["taste", "seite
       ("[[FX]] ×2", "SIDECHAIN", "SOURCE", "DEPTH", "RELEASE", "AMOUNT"),
       ("[[FX]] ×3", "SLICE", "MODE<br>OFF, GATE, STUTTER, GRAIN", "RATE", "RANDOM", "MIX"),
       ("[[FX]] ×4", "SLICE LFO", "RATE", "DEPTH", "TARGET<br>RATE, RANDOM, MIX", "SHAPE"),
-      ("[[GLO]]", "GLOBAL", "ROOT<br>C1 – B2", "SCALE<br>MIN, DOR, PHR, PEN, PDOM, HMIN", "CLOCK", "CHAIN"),
+      ("[[GLO]]", "GLOBAL", "ROOT<br>C1 – B2", "SCALE<br>MIN, DOR, PHR, PEN, PDOM, HMIN", "MIDI OUT<br>OFF, CLOCK, +NOTES", "CHAIN"),
       ("[[GLO]] ×2", "GLOBAL 2", "MODE<br>LAZY, HARD", "PLAY<br>LOOP, A-D, RANDOM", "AIR<br>0–100 %", "WORK<br>LIVE, PROD"),
       ("[[SEQ]]", "EUCLID", "HITS", "ROTATE", "CHANCE", "ACCENT"),
       ("[[SEQ]] ×2", "LINK", "SOURCE", "MODE", "FOLLOW", "ACCENT"),
@@ -962,9 +962,16 @@ ul(T("[[REC]] turns the keys into a keyboard for the selected track. C4 is the t
    T("Channel 10 is a drum map: 36 kick, 37 and 38 percussion, 39 click, 42 and 44 hat, 46 open hat.",
      "Kanal 10 ist eine Drum-Map: 36 Kick, 37 und 38 Percussion, 39 Click, 42 und 44 Hat, 46 offene Hat.",
      "Canalul 10 este o hartă de tobe: 36 kick, 37 și 38 percuție, 39 click, 42 și 44 hat, 46 hat deschis."),
-   T("Start and stop are received. With CLOCK on, clock, start and stop are sent over USB.",
-     "Start und Stopp werden empfangen. Mit CLOCK an werden Clock, Start und Stopp über USB gesendet.",
-     "Start și stop sunt primite. Cu CLOCK pornit, clock, start și stop sunt trimise prin USB."))
+   T("Start and stop are received. MIDI OUT on CLOCK sends clock, start and stop over USB; on +NOTES each track "
+     "plays out too, on its own channel 1 to 6 (kick note 36, hat 42, the sub in the key, the others an octave up; "
+     "accents at 127): the FM-1 as a sequencer for a computer or other synths. Muted tracks send nothing.",
+     "Start und Stopp werden empfangen. MIDI OUT auf CLOCK sendet Clock, Start und Stopp über USB; auf +NOTES spielt "
+     "zusätzlich jede Spur auf ihrem eigenen Kanal 1 bis 6 hinaus (Kick Note 36, Hat 42, der Sub in der Tonart, die "
+     "anderen eine Oktave höher; Akzente mit 127): das FM-1 als Sequencer für einen Computer oder andere Synths. "
+     "Stumme Spuren senden nichts.",
+     "Start și stop sunt primite. MIDI OUT pe CLOCK trimite clock, start și stop prin USB; pe +NOTES fiecare pistă "
+     "cântă și în afară, pe canalul ei 1 – 6 (kick nota 36, hat 42, sub-ul în tonalitate, celelalte cu o octavă mai "
+     "sus; accentele la 127): FM-1 ca secvențiator pentru un calculator sau alte synth-uri. Pistele mute nu trimit nimic."))
 
 h("d", 5, T("recipes", "rezepte", "rețete"))
 table(T(["for", "do this"], ["für", "so geht es"], ["pentru", "fă așa"]),
