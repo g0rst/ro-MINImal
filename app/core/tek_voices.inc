@@ -99,7 +99,7 @@ static void tk_trig(int t, int note, float vel, int acc, int slide, const uint8_
         TK.kick.nk = 1.0f / ttanh(TK.kick.k);
         TK.kick.ph = 0.0f;
         TK.kick.vel = vel;
-        if (GS(t) == 5) {               /* neur0funk: a drum & bass kick, not a tekno one: no hold at full level, the
+        if (VS(t) == 5) {               /* neur0funk: a drum & bass kick, not a tekno one: no hold at full level, the
                                          * whole tail falling from the hit (punch, then gone before the snare); less
                                          * drive (no mud in the low mids); the click longer and louder (the attack
                                          * that cuts through the reese) */
@@ -117,7 +117,7 @@ static void tk_trig(int t, int note, float vel, int acc, int slide, const uint8_
                                          * short burst at 2 to 5 kHz), the body (two tones, 1 : 1.83, dropping onto
                                          * TONE: 130 to 560 Hz), the tail (noise high-passed at 900 Hz, DECAY long);
                                          * ground together. DECAY TONE SNAP (the tail) CRACK | CLICK (the body's punch) */
-        if (GS(t) == 5) {
+        if (VS(t) == 5) {
             float tail = pmap(drifted(t, 0, p[0]), 0.05f, 3.0f);
             TK.sn.fend = pmap((float)p[1], 130.0f, 2.1f) * fexp2((float)note * (1.0f / 12.0f));
             TK.sn.f = TK.sn.fend * (1.5f + (float)q[1] * (1.5f / 127.0f));
@@ -137,7 +137,7 @@ static void tk_trig(int t, int note, float vel, int acc, int slide, const uint8_
         }
         break;
     case ROMI_SUB:
-        if (GS(t) == 5) {                /* neur0funk: the REESE, a talking neuro bass. VOWEL MOVE DIRT DECAY | DETUNE */
+        if (VS(t) == 5) {                /* neur0funk: the REESE, a talking neuro bass. VOWEL MOVE DIRT DECAY | DETUNE */
             float hz = note_hz(root + 12.0f + (float)note);
             if ((glide || slide) && TK.ree.amp > 0.02f) {
                 TK.ree.gc = 1.0f - decay_coef(glide ? pmap((float)glide, 0.004f, 5.0f) : 0.03f);
@@ -170,7 +170,7 @@ static void tk_trig(int t, int note, float vel, int acc, int slide, const uint8_
             tsvf_set(&TK.ree.lp, 420.0f, 0.8f);
             break;
         }
-        if (GS(t) == 3) {                /* schr4nz: the RUMBLE. TONE SMEAR GRIT DECAY | ATTACK */
+        if (VS(t) == 3) {                /* schr4nz: the RUMBLE. TONE SMEAR GRIT DECAY | ATTACK */
             float g = (float)p[2] * (1.0f / 127.0f), at = pmap((float)q[1], 0.001f, 5.3f);   /* 1 to 40 ms */
             TK.rum.fend = note_hz(root + (float)note);   /* the kick's own note */
             TK.rum.f = TK.rum.fend * 1.25f;             /* (the bend left of the kick, not its click) */
@@ -266,8 +266,8 @@ static float tk_env(int t)
 {
     switch (t) {
     case ROMI_KICK: return TK.kick.amp * TK.kick.vel;
-    case ROMI_PERC: return GS(ROMI_PERC) == 5 ? (TK.sn.ab > TK.sn.an ? TK.sn.ab : TK.sn.an) * TK.sn.vel : 0.0f;
-    case ROMI_SUB: return GS(ROMI_SUB) == 5 ? TK.ree.amp * TK.ree.vel : GS(ROMI_SUB) == 3 ? TK.rum.amp * TK.rum.att * TK.rum.vel : TK.bass.amp * TK.bass.vel * 1.25f;
+    case ROMI_PERC: return VS(ROMI_PERC) == 5 ? (TK.sn.ab > TK.sn.an ? TK.sn.ab : TK.sn.an) * TK.sn.vel : 0.0f;
+    case ROMI_SUB: return VS(ROMI_SUB) == 5 ? TK.ree.amp * TK.ree.vel : VS(ROMI_SUB) == 3 ? TK.rum.amp * TK.rum.att * TK.rum.vel : TK.bass.amp * TK.bass.vel * 1.25f;
     default: {
         float e = 0.0f;
         int v;
@@ -303,10 +303,10 @@ static inline void tk_voices(float *v)
         x = x > 1.0f ? 1.0f : x < -1.0f ? -1.0f : x;
         x = ttanh(TK.kick.k * x) * TK.kick.nk * TK.kick.vel;
     }
-    v[ROMI_KICK] = GS(ROMI_KICK) == 5 ? x * NEU_KICK_G : x;   /* (neur0funk: as loud as its snare) */
+    v[ROMI_KICK] = VS(ROMI_KICK) == 5 ? x * NEU_KICK_G : x;   /* (neur0funk: as loud as its snare) */
 
     x = 0.0f;
-    if (GS(ROMI_SUB) == 3) {            /* RUMBLE: the ghost kick and low noise, smeared, filtered, ground */
+    if (VS(ROMI_SUB) == 3) {            /* RUMBLE: the ghost kick and low noise, smeared, filtered, ground */
         float src = 0.0f, y, m;
         if (TK.rum.amp > 5e-4f) {       /* the kick, copied without its attack */
             TK.rum.f = TK.rum.fend + (TK.rum.f - TK.rum.fend) * 0.9985f;
@@ -354,7 +354,7 @@ static inline void tk_voices(float *v)
         x = ttanh(TK.rum.k * (x + ttanh(6.0f * m) * 0.6f * TK.rum.grit)) * TK.rum.nk * TK.rum.vel;
         TK.rum.hp += (x - TK.rum.hp) * 0.0043f;   /* under 30 Hz out */
         x -= TK.rum.hp;
-    } else if (GS(ROMI_SUB) == 5) {     /* REESE: three saws detuned, ground (DIRT); two band-passes on the vowel's
+    } else if (VS(ROMI_SUB) == 5) {     /* REESE: three saws detuned, ground (DIRT); two band-passes on the vowel's
                                          * formants, swept on each note and wobbling on the eighths (MOVE), with a
                                          * little of the body under 420 Hz; a flanger once a bar; ground again; the
                                          * lows cut at 110 Hz, a clean sine an octave under */
@@ -503,7 +503,7 @@ static inline void tk_voices(float *v)
             TK.hat[i].on = 0;
     }
     v[ROMI_HAT] = x * TK_HAT_G;
-    if (GS(ROMI_PERC) == 5) {           /* SNARE: crack, body, tail; ground together */
+    if (VS(ROMI_PERC) == 5) {           /* SNARE: crack, body, tail; ground together */
         float y = 0.0f;
         if (TK.sn.ab > 5e-4f || TK.sn.an > 5e-4f || TK.sn.ac > 5e-4f) {
             float n = brand(&R.rng), hn;

@@ -62,7 +62,7 @@ static void write_screen(const char *path)
 /* HOME held 0.6 s: the genres; a white key takes one (its show starts) */
 static void pick_genre(int to)
 {
-    static const uint8_t WKS[7] = {0, 2, 4, 6, 7, 9, 11};
+    static const uint8_t WKS[10] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16};
     int k;
     held_b |= 1u << ROMI_B_HOME;
     for (k = 0; k < 40; k++) frame(0);
@@ -2420,11 +2420,49 @@ int main(int argc, char **argv)
             held_b &= ~(1u << ROMI_B_GLO);
             CHECK(romi_state(ROMI_Q_UFO) != 0, "GLO held: no show");
             for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
-            CHECK(romi_project()->style != was && romi_project()->style < 6, "GLO held: %d after %d",
+            CHECK(romi_project()->style != was && romi_project()->style != 6, "GLO held: %d after %d",
                   romi_project()->style, was);
             seen |= 1 << romi_project()->style;
         }
         CHECK(seen == 63 || __builtin_popcount((unsigned)seen) >= 4, "GLO held: only genres %x", seen);
+    }
+
+    /* dubt3ch, el3ctro, 2st3p (the genre list's 8, 9, 10): each its show and jingle, its names, borrowed voices by its
+     * own rules, its tempo; it sounds, nothing silent that should play, the sum not clipping */
+    {
+        static const char *const KICK[3] = {"KICK", "808", "KICK"}, *const T2[3] = {"SUB", "BASS", "BASS"};
+        static const uint8_t BPM[3] = {120, 130, 132}, SW[3] = {52, 50, 62};
+        int g, k, f;
+        for (g = 7; g <= 9; g++) {
+            double rms;
+            int16_t pcm[2 * 4096];
+            romi_init(210 + g);
+            frame(0);
+            for (k = 0; k < 400 && romi_state(ROMI_Q_UFO); k++) frame(0);
+            pick_genre(g);
+            CHECK(romi_state(ROMI_Q_UFO) == g + 1, "genre %d: show %d", g, romi_state(ROMI_Q_UFO));
+            for (f = 0; f < 400 && romi_state(ROMI_Q_UFO); f++) {
+                frame(0);
+                if (f == 40 || f == 130) {
+                    snprintf(path, sizeof path, "%s/screen-genre%d-%03d.ppm", out, g, f);
+                    write_screen(path);
+                }
+            }
+            CHECK(romi_project()->style == g && romi_project()->bpm == BPM[g - 7] && romi_project()->swing == SW[g - 7],
+                  "genre %d: style %d, %d BPM, swing %d", g, romi_project()->style, romi_project()->bpm,
+                  romi_project()->swing);
+            for (k = 0; k < 30; k++) frame(0);
+            snprintf(path, sizeof path, "%s/screen-genre%d-page.ppm", out, g);
+            write_screen(path);
+            tap_button(ROMI_B_PLAY);
+            run(6.0, 0, 0, &rms);
+            CHECK(rms > 0.05 && rms < 0.3, "genre %d: rms %g", g, rms);
+            run(0.09, pcm, 0, 0);
+            for (k = 0, f = 0; k < 2 * 3968; k++)
+                f += pcm[k] > 32000 || pcm[k] < -32000;
+            CHECK(f < 4, "genre %d: %d samples at the rail", g, f);
+            printf("genre %d (%s %s): rms %.3f\n", g, KICK[g - 7], T2[g - 7], rms);
+        }
     }
 
     /* project slots: the whole project as one object and back, a full HARD project fits; SAVE held shows the slots
